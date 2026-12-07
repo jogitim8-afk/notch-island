@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:">
+<title>Jonny</title>
+<style>
+  :root {
+    --bg: #1e1e1f; --side: #262628; --card: #2c2c2e; --line: #ffffff12; --text: #f5f5f7; --dim: #98989d; --faint: #636366;
+    --blue: #0a84ff; --green: #30d158; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; user-select: none;
+    font: 13px/1.4 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1 { font: 700 26px/1.2 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: -.02em; margin: 0 0 8px; }
+  h2 { font: 700 20px/1.2 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: -.01em; margin: 0 0 16px; }
+  p { margin: 0; }
+  .dim { color: var(--dim); }
+  button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #0a84ff80; outline-offset: 1px; }
+  a { color: var(--blue); text-decoration: none; cursor: pointer; }
+  a:hover { text-decoration: underline; }
+
+  /* Title bar with traffic lights */
+  .content { scrollbar-width: thin; scrollbar-color: #ffffff33 transparent; }
+  .titlebar { position: fixed; inset: 0 0 auto 0; height: 40px; -webkit-app-region: drag; z-index: 10; display: flex; align-items: center; padding-left: 16px; }
+  .lights { display: flex; gap: 8px; -webkit-app-region: no-drag; }
+  .lights button { width: 12px; height: 12px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 .5px #0000003d; }
+  .lights svg { width: 8px; height: 8px; opacity: 0; stroke: #0000008c; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+  .lights:hover svg { opacity: 1; }
+  .l-close { background: #ff5f57; } .l-min { background: #febc2e; } .l-zoom { background: #3a3a3c; pointer-events: none; }
+
+  /* ---------- Onboarding ---------- */
+  #onboard { height: 100%; display: flex; flex-direction: column; }
+  .stage { flex: 1; position: relative; overflow: hidden; }
+  .step { position: absolute; inset: 0; padding: 56px 80px 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+    opacity: 0; translate: 40px 0; pointer-events: none; transition: opacity .35s, translate .5s cubic-bezier(.2, .9, .25, 1); }
+  .step.on { opacity: 1; translate: 0 0; pointer-events: auto; }
+  .step.left { translate: -40px 0; }
+  .step > p.dim { max-width: 440px; font-size: 14px; }
+  .step .body { width: 100%; max-width: 520px; margin-top: 24px; text-align: left; }
+  .footer { height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+  .dots { display: flex; gap: 7px; }
+  .dots i { width: 7px; height: 7px; border-radius: 4px; background: #48484a; transition: width .3s, background .3s; }
+  .dots i.on { width: 20px; background: var(--text); }
+  .btns { display: flex; gap: 10px; }
+  .btn { height: 32px; padding: 0 18px; border-radius: 8px; font-weight: 500; background: #3a3a3c; transition: background .15s, opacity .15s; }
+  .btn:hover { background: #48484a; }
+  .btn.primary { background: var(--blue); }
+  .btn.primary:hover { background: #409cff; }
+  .btn:disabled { opacity: .4; pointer-events: none; }
+  .btn.ghost { background: none; color: var(--dim); }
+  .btn.ghost:hover { color: var(--text); background: #ffffff0d; }
+
+  /* Hero: a live mini island */
+  .hero { width: 340px; height: 150px; border-radius: 18px; margin-bottom: 26px; position: relative; overflow: hidden;
+    background: radial-gradient(120% 140% at 20% 0%, #3b5bff 0%, #6b3bd6 40%, #c2417e 75%, #f08a4b 100%); box-shadow: 0 20px 50px -20px #6b3bd6aa; }
+  .hero .notch { position: absolute; top: 0; left: 50%; translate: -50% 0; height: 30px; width: 120px; background: #000; border-radius: 0 0 14px 14px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 10px; animation: notch 6s cubic-bezier(.3, 1.3, .5, 1) infinite; }
+  .hero .notch::before, .hero .notch::after { content: ''; position: absolute; top: 0; width: 10px; height: 10px; }
+  .hero .notch::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 9.5px, #000 10px); }
+  .hero .notch::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 9.5px, #000 10px); }
+  .hero .notch .o { width: 18px; height: 18px; }
+  .hero .notch .b { display: flex; gap: 2px; height: 12px; align-items: center; }
+  .hero .notch .b i { width: 2.5px; height: 100%; border-radius: 2px; background: #64d2ff; animation: bar .8s ease-in-out infinite alternate; }
+  .hero .notch .b i:nth-child(2) { animation-delay: -.3s; } .hero .notch .b i:nth-child(3) { animation-delay: -.6s; }
+  @keyframes notch { 0%, 30% { width: 120px; height: 30px; } 40%, 70% { width: 230px; height: 30px; } 80%, 92% { width: 260px; height: 52px; border-radius: 0 0 22px 22px; } 100% { width: 120px; height: 30px; } }
+  @keyframes bar { from { scale: 1 .3; } to { scale: 1 1; } }
+  .appicon { width: 96px; height: 96px; margin-bottom: 22px; filter: drop-shadow(0 12px 24px #0008); }
+
+  /* Orb (same as the island) */
+  .orb { --lvl: 0; position: relative; border-radius: 50%; flex: none; isolation: isolate; }
+  .orb::before, .orb::after, .orb b { content: ''; position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: screen; }
+  .orb::before { background: conic-gradient(from 0deg, #00c2ff, #6e5bff, #ff3fd1, #ff8a3d, #00c2ff); filter: blur(4px); animation: spin 4s linear infinite; scale: calc(.82 + var(--lvl) * .3); }
+  .orb::after { background: radial-gradient(circle at 35% 30%, #ffffffd9, #ffffff00 45%), conic-gradient(from 180deg, #23d5ff, #b14bff, #23d5ff); filter: blur(2px); opacity: .75; animation: spin 2.6s linear infinite reverse; scale: calc(.6 + var(--lvl) * .35); }
+  .orb b { background: radial-gradient(circle, #fff 0 18%, #fff0 60%); opacity: calc(.25 + var(--lvl) * .7); }
+  @keyframes spin { to { rotate: 1turn; } }
+
+  /* ---------- Settings ---------- */
+  #settings { height: 100%; display: none; }
+  body.settings #settings { display: flex; }
+  body.settings #onboard { display: none; }
+  .sidebar { width: 210px; background: var(--side); padding: 48px 10px 10px; display: flex; flex-direction: column; gap: 2px; border-right: .5px solid #00000066; }
+  .nav { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 7px; text-align: left; font-size: 13px; }
+  .nav:hover { background: #ffffff0a; }
+  .nav.on { background: #ffffff1a; }
+  .nav .sq { width: 21px; height: 21px; border-radius: 6px; display: grid; place-items: center; flex: none; }
+  .nav .sq svg { width: 13px; height: 13px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .content { flex: 1; padding: 48px 32px 28px; overflow-y: auto; }
+  .page { display: none; } .page.on { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; translate: 0 4px; } }
+
+  /* Grouped rows, like System Settings */
+  .group { background: var(--card); border-radius: var(--radius); border: .5px solid var(--line); margin-bottom: 18px; overflow: hidden; }
+  .group-title { font-size: 12px; font-weight: 600; color: var(--dim); margin: 0 0 7px 12px; }
+  .row { min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
+  .row + .row { box-shadow: inset 0 .5px 0 var(--line); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .sub { color: var(--dim); font-size: 12px; margin-top: 1px; }
+  .hint { color: var(--dim); font-size: 12px; margin: -10px 12px 18px; }
+
+  /* Switch */
+  .switch { width: 40px; height: 24px; border-radius: 12px; background: #48484a; position: relative; transition: background .2s; flex: none; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 4px #0005; transition: translate .25s cubic-bezier(.3, 1.4, .5, 1); }
+  .switch[aria-checked="true"] { background: var(--green); }
+  .switch[aria-checked="true"]::after { translate: 16px 0; }
+
+  /* Segmented control with previews */
+  .logos { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 14px; }
+  .logo-opt { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 0 8px; border-radius: 12px; font-size: 11px; color: var(--dim, #98989d); box-shadow: inset 0 0 0 1px #ffffff14; }
+  .logo-opt:hover { background: #ffffff0c; }
+  .logo-opt.on { box-shadow: inset 0 0 0 2px #0a84ff; color: #fff; }
+  .logo-opt .tile { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 0%, #34343a, #101013 70%); box-shadow: inset 0 0 0 .5px #ffffff2e; }
+  .logo-extra { display: flex; gap: 8px; align-items: center; padding: 0 14px 14px; }
+  .logo-extra input { width: 110px; height: 32px; border-radius: 7px; border: .5px solid #ffffff1f; background: #1c1c1e; color: var(--text); padding: 0 10px; font: 16px "Segoe UI Emoji", "Segoe UI", system-ui; }
+  .seg { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: #1c1c1e; border: .5px solid #ffffff1f; }
+  .seg button { padding: 5px 12px; border-radius: 6px; font-size: 12px; color: var(--dim); }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { background: #5a5a5f; color: #fff; }
+  .txt { width: 190px; height: 30px; border-radius: 7px; border: .5px solid #ffffff1f; background: #1c1c1e; color: var(--text); padding: 0 10px; font: inherit; }
+  .txt:focus, #pCustom:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+  .persons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 18px; }
+  .person { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 2px solid transparent; text-align: left; transition: border-color .2s; }
+  .person:hover { background: #333336; }
+  .person.on { border-color: var(--blue); }
+  .person .em { font-size: 22px; font-family: 'Segoe UI Emoji'; }
+  .person b { display: block; font-weight: 600; }
+  .person small { color: var(--dim); font-size: 11.5px; }
+  #pCustom { display: block; width: 100%; min-height: 86px; resize: vertical; border: 0; background: transparent; color: var(--text); font: inherit; padding: 12px 14px; }
+  .vizzes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 14px 14px 6px; }
+  .viz-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 8px; border-radius: 10px; font-size: 11.5px; color: var(--dim); background: #ffffff08; border: 2px solid transparent; }
+  .viz-opt:hover { background: #ffffff10; }
+  .viz-opt.on { border-color: var(--blue); color: var(--text); }
+  .viz-opt .stage { height: 22px; display: grid; place-items: center; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px #ffffff26; transition: scale .15s; }
+  .swatch:hover { scale: 1.1; }
+  .swatch.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px currentColor; }
+  .styles { display: flex; gap: 12px; padding: 14px; }
+  .style-opt { flex: 1; border-radius: 10px; padding: 10px; background: #ffffff08; border: 2px solid transparent; text-align: center; transition: border-color .2s, background .2s; }
+  .style-opt:hover { background: #ffffff10; }
+  .style-opt.on { border-color: var(--blue); }
+  .mini-screen { height: 64px; border-radius: 6px; background: linear-gradient(160deg, #3b5bff, #c2417e); position: relative; margin-bottom: 8px; overflow: hidden; }
+  .mini-screen i { position: absolute; left: 50%; translate: -50% 0; width: 54px; height: 13px; background: #000; }
+  .mini-screen.notch i { top: 0; border-radius: 0 0 6px 6px; }
+  .mini-screen.float i { top: 5px; border-radius: 7px; }
+  .mini-screen.dock-float i { top: auto; bottom: 5px; width: 90px; height: 11px; border-radius: 5px; }
+  .mini-screen.dock-edge i { top: auto; bottom: 0; width: 90px; height: 11px; border-radius: 6px 6px 0 0; }
+  .mini-screen i.bar { top: auto; bottom: 7px; width: 64%; height: 13px; border-radius: 5px; }
+  .mini-screen i.bar.solid { background: #0e0e10f7; }
+  .mini-screen i.bar.glass { background: linear-gradient(#ffffff1c, #ffffff04), #17171dc4; box-shadow: inset 0 1px 0 #ffffff30; }
+  .mini-screen i.bar.clear { background: linear-gradient(#ffffff1c, #ffffff04), #1c1c2385; box-shadow: inset 0 1px 0 #ffffff30; }
+  .mini-screen i.notchy { top: 0; width: 30%; height: 10px; border-radius: 0 0 6px 6px; }
+  .mini-screen i.notchy.solid { background: #000; } .mini-screen i.notchy.glass { background: #0c0c11cc; } .mini-screen i.notchy.clear { background: #0c0c1199; }
+  .sel { height: 28px; border-radius: 7px; border: .5px solid #ffffff1f; background: #1c1c1e; color: var(--text); padding: 0 8px; font: inherit; }
+  .sel option { background: #1c1c1e; }
+
+  /* Slider */
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 180px; height: 4px; border-radius: 2px; background: #48484a; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #0006; cursor: pointer; }
+
+  /* Key field */
+  .field { display: flex; gap: 8px; padding: 12px 14px; }
+  .field input { flex: 1; height: 32px; border-radius: 7px; border: .5px solid #ffffff1f; background: #1c1c1e; color: var(--text); padding: 0 10px; font: 13px 'Cascadia Mono', Consolas, monospace; }
+  .status { font-size: 12px; padding: 0 14px 12px; min-height: 16px; display: flex; align-items: center; gap: 6px; }
+  .status.ok { color: var(--green); } .status.err { color: #ff6961; }
+
+  /* Voices */
+  .voices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .voice { border-radius: 12px; padding: 12px; background: var(--card); border: 2px solid transparent; display: flex; align-items: center; gap: 10px; text-align: left; transition: border-color .2s, background .2s; }
+  .voice:hover { background: #343437; }
+  .voice.on { border-color: var(--blue); }
+  .voice .grow { flex: 1; min-width: 0; }
+  .voice .name { font-weight: 600; }
+  .voice .vibe { color: var(--dim); font-size: 12px; }
+  .play { width: 28px; height: 28px; border-radius: 50%; background: #ffffff14; display: grid; place-items: center; flex: none; transition: background .15s; }
+  .play:hover { background: #ffffff26; }
+  .play svg { width: 12px; height: 12px; fill: #fff; }
+  .play.busy { background: var(--blue); }
+
+  /* Mic meter */
+  .meter { flex: 1; height: 6px; border-radius: 3px; background: #48484a; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--green); border-radius: 3px; transition: width .06s; }
+  .heard { color: var(--green); font-weight: 600; opacity: 0; transition: opacity .3s; }
+  .heard.on { opacity: 1; }
+
+  /* Shortcuts */
+  kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6px; background: #3a3a3c; box-shadow: inset 0 -1.5px 0 #0006; font: 600 12px 'Segoe UI', sans-serif; text-align: center; margin-left: 3px; }
+  .check { width: 64px; height: 64px; border-radius: 50%; background: var(--green); display: grid; place-items: center; margin-bottom: 22px; animation: pop .6s cubic-bezier(.3, 1.6, .5, 1); }
+  .check svg { width: 30px; height: 30px; stroke: #fff; stroke-width: 3.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes pop { from { scale: .3; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <div class="lights">
+    <button class="l-close" id="close" aria-label="Close"><svg viewBox="0 0 8 8"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5"/></svg></button>
+    <button class="l-min" id="min" aria-label="Minimize"><svg viewBox="0 0 8 8"><path d="M1.2 4h5.6"/></svg></button>
+    <button class="l-zoom" aria-hidden="true" tabindex="-1"></button>
+  </div>
+</div>
+
+<!-- ================= Onboarding ================= -->
+<div id="onboard">
+  <div class="stage">
+    <section class="step on" data-step="welcome">
+      <div class="hero"><div class="notch"><div class="orb o"><b></b></div><div class="b"><i></i><i></i><i></i></div></div></div>
+      <h1>Meet Jonny</h1>
+      <p class="dim">Your music, your reminders and a voice buddy who can drive your PC — all living in a little island at the top of your screen.</p>
+    </section>
+
+    <section class="step" data-step="key">
+      <img class="appicon" src="assets/icon.png" alt="">
+      <h1>Connect Gemini</h1>
+      <p class="dim">Jonny thinks and talks with Google's Gemini. Paste your API key — it's encrypted and stays on this PC.</p>
+      <div class="body" data-group="key"></div>
+    </section>
+
+    <section class="step" data-step="voice">
+      <h1>Pick Jonny's voice</h1>
+      <p class="dim">Tap play to hear each one. You can change this any time.</p>
+      <div class="body" data-group="voice"></div>
+    </section>
+
+    <section class="step" data-step="wake">
+      <div class="orb" id="wakeOrb" style="width:84px;height:84px;margin-bottom:22px"><b></b></div>
+      <h1>“Hey Jonny”</h1>
+      <p class="dim">Jonny can listen for his name, so you never have to reach for the keyboard. It runs offline on your PC — nothing is sent anywhere until he hears it.</p>
+      <div class="body" data-group="wake"></div>
+    </section>
+
+    <section class="step" data-step="prefs">
+      <h1>Make it yours</h1>
+      <p class="dim">A notch that hangs from the top edge like a MacBook, or a floating island like an iPhone.</p>
+      <div class="body" data-group="prefs"></div>
+    </section>
+
+    <section class="step" data-step="done">
+      <div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1>You're all set</h1>
+      <p class="dim">Here's how to reach Jonny.</p>
+      <div class="body" data-group="shortcuts"></div>
+    </section>
+  </div>
+  <div class="footer">
+    <div class="dots" id="dots"></div>
+    <div class="btns">
+      <button class="btn ghost" id="back">Back</button>
+      <button class="btn primary" id="next">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Settings ================= -->
+<div id="settings">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="content">
+    <section class="page" data-page="general"><h2>General</h2><div data-group="prefs"></div></section>
+    <section class="page" data-page="island"><h2>Island</h2><div data-group="island"></div></section>
+    <section class="page" data-page="taskbar"><h2>Taskbar</h2><div data-group="taskbar"></div></section>
+    <section class="page" data-page="laptop"><h2>Laptop</h2><div data-group="laptop"></div></section>
+    <section class="page" data-page="look"><h2>Look</h2><div data-group="look"></div></section>
+    <section class="page" data-page="personality"><h2>Personality</h2><div data-group="personality"></div></section>
+    <section class="page" data-page="voice"><h2>Jonny's Voice</h2><div data-group="voice"></div></section>
+    <section class="page" data-page="wake"><h2>“Hey Jonny”</h2><div data-group="wake"></div></section>
+    <section class="page" data-page="key"><h2>Gemini Key</h2><div data-group="key"></div></section>
+    <section class="page" data-page="shortcuts"><h2>Shortcuts</h2><div data-group="shortcuts"></div></section>
+  </main>
+</div>
+
+<script src="logo.js"></script>
+<script src="theme.js"></script>
+<script src="viz.js"></script>
+<script src="audio.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
+let settings = {};
+const save = async (patch) => { settings = await island.invoke('settings:set', patch); applyTheme(settings); };
+
+$('#close').onclick = () => island.send('win:close');
+$('#min').onclick = () => island.send('win:minimize');
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const switchEl = (key) => {
+  const b = h(`<button class="switch" role="switch" aria-checked="${!!settings[key]}"></button>`).firstChild;
+  b.onclick = async () => { await save({ [key]: !settings[key] }); b.setAttribute('aria-checked', !!settings[key]); };
+  return b;
+};
+
+// ---------- Groups: each is built once per place it appears (onboarding + settings) ----------
+// Every voice Gemini Live offers, with Google's one-word description of each.
+const VOICES = [
+  ['Puck', 'Upbeat'], ['Umbriel', 'Easy-going'], ['Fenrir', 'Excitable'], ['Charon', 'Informative'], ['Orus', 'Firm'], ['Algieba', 'Smooth'],
+  ['Iapetus', 'Clear'], ['Algenib', 'Gravelly'], ['Zephyr', 'Bright'], ['Kore', 'Firm'], ['Leda', 'Youthful'], ['Aoede', 'Breezy'],
+  ['Callirrhoe', 'Easy-going'], ['Autonoe', 'Bright'], ['Enceladus', 'Breathy'], ['Despina', 'Smooth'], ['Erinome', 'Clear'], ['Rasalgethi', 'Informative'],
+  ['Laomedeia', 'Upbeat'], ['Achernar', 'Soft'], ['Alnilam', 'Firm'], ['Schedar', 'Even'], ['Gacrux', 'Mature'], ['Pulcherrima', 'Forward'],
+  ['Achird', 'Friendly'], ['Zubenelgenubi', 'Casual'], ['Vindemiatrix', 'Gentle'], ['Sadachbia', 'Lively'], ['Sadaltager', 'Knowledgeable'], ['Sulafat', 'Warm'],
+];
+const PERSONAS = [
+  ['buddy', '😎', 'Chill buddy', 'Laid-back, cheeky, loves music and games'],
+  ['hype', '🔥', 'Hype man', 'Big energy, celebrates every win'],
+  ['sarcastic', '😏', 'Sarcastic', 'Dry wit, roasts you with love'],
+  ['calm', '🌿', 'Calm', 'Gentle and focused, no hype'],
+  ['pro', '💼', 'Professional', 'Efficient and precise'],
+  ['mentor', '🧭', 'Mentor', 'Patient, explains the why'],
+  ['custom', '✏️', 'Your own', 'Describe it in your own words'],
+];
+const SEGS = {
+  replyLength: [['short', 'Short'], ['normal', 'Normal'], ['detailed', 'Detailed']],
+  islandSize: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']],
+  dockSize: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']],
+  vizColour: [['song', 'Song'], ['accent', 'Accent'], ['white', 'White']],
+  duckLevel: [['little', 'A little'], ['half', 'Half'], ['lot', 'A lot']],
+  focusMins: [[15, '15 min'], [25, '25 min'], [45, '45 min'], [60, '60 min']],
+  breakMins: [[5, '5 min'], [10, '10 min'], [15, '15 min']],
+  lowBattery: [[0, 'Off'], [10, '10%'], [20, '20%'], [30, '30%']],
+  batteryPowerMode: [['', 'Leave it'], ['efficiency', 'Efficiency'], ['balanced', 'Balanced'], ['performance', 'Best']],
+  pluggedPowerMode: [['', 'Leave it'], ['efficiency', 'Efficiency'], ['balanced', 'Balanced'], ['performance', 'Best']],
+};
+const segEl = (key) => {
+  const box = h(`<div class="seg" role="radiogroup">${SEGS[key].map(([v, l]) => `<button role="radio" data-v="${v}">${l}</button>`).join('')}</div>`).firstChild;
+  const paint = () => box.querySelectorAll('button').forEach((b) => { const on = String(settings[key] ?? '') === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  // Values keep their type (numbers stay numbers).
+  box.onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; await save({ [key]: SEGS[key].find(([v]) => String(v) === b.dataset.v)[0] }); paint(); };
+  paint();
+  return box;
+};
+const player = new Player();
+island.on('preview-audio', (b64) => player.play(b64));
+
+const GROUPS = {
+  key(el) {
+    el.append(h(`
+      <div class="group">
+        <div class="field"><input type="password" placeholder="Paste your Gemini API key" spellcheck="false" aria-label="Gemini API key"><button class="btn primary">Save</button></div>
+        <div class="status"></div>
+      </div>
+      <p class="hint">No key yet? <a class="getkey">Get a free one from Google AI Studio</a> — it takes a minute.</p>`));
+    const input = $('input', el), status = $('.status', el), btn = $('.btn', el);
+    const show = (cls, text) => { status.className = `status ${cls}`; status.textContent = text; };
+    island.invoke('key:status').then((s) => {
+      if (s.hasKey) { input.placeholder = `Saved key ${s.masked}`; show('ok', s.source === 'env' ? '✓ Using the key from your .env file. Save it here to keep it encrypted.' : '✓ Key saved and encrypted'); markKeyReady(true); }
+    });
+    btn.onclick = async () => {
+      if (!input.value.trim()) return input.focus();
+      btn.disabled = true; show('', 'Checking with Google…');
+      const r = await island.invoke('key:save', input.value);
+      btn.disabled = false;
+      if (r.ok) { input.value = ''; island.invoke('key:status').then((s) => (input.placeholder = `Saved key ${s.masked}`)); show('ok', '✓ Works! Saved and encrypted.'); markKeyReady(true); }
+      else show('err', r.error);
+    };
+    input.onkeydown = (e) => { if (e.key === 'Enter') btn.click(); }
+    $('.getkey', el).onclick = () => island.send('open-key-page');
+  },
+
+  voice(el) {
+    const grid = h('<div class="voices"></div>').firstChild;
+    for (const [name, vibe] of VOICES) {
+      const card = h(`<div class="voice" role="radio" tabindex="0"><div class="grow"><div class="name">${name}</div><div class="vibe">${vibe}</div></div>
+        <button class="play" aria-label="Play ${name}"><svg viewBox="0 0 24 24"><path d="M7.5 5.2v13.6a1 1 0 0 0 1.52.85l10.6-6.8a1 1 0 0 0 0-1.7L9.02 4.35A1 1 0 0 0 7.5 5.2z"/></svg></button></div>`).firstChild;
+      const pick = async () => { await save({ voice: name }); $$('.voice').forEach((v) => { const on = v.dataset.name === name; v.classList.toggle('on', on); v.setAttribute('aria-checked', on); }); };
+      card.dataset.name = name;
+      card.classList.toggle('on', settings.voice === name);
+      card.setAttribute('aria-checked', settings.voice === name);
+      card.onclick = pick;
+      card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }
+      const play = $('.play', card);
+      play.onclick = async (e) => {
+        e.stopPropagation(); pick();
+        player.stop(); play.classList.add('busy');
+        const r = await island.invoke('voice:preview', name);
+        play.classList.remove('busy');
+        if (!r.ok) alertLine(el, r.error);
+      };
+      grid.append(card);
+    }
+    el.append(grid, h('<p class="hint" style="margin:12px 2px 0"></p>'));
+  },
+
+  personality(el) {
+    el.append(h(`
+      <div class="group">
+        <div class="row"><div class="grow">Name<div class="sub">What your assistant is called. The wake word follows it: “Hey <span data-keep-name></span>”.</div></div><input class="txt" id="pName" maxlength="30" placeholder="Jonny" aria-label="Assistant's name"></div>
+        <div class="row"><div class="grow">Call me<div class="sub">Your name or a nickname. Leave it empty to skip.</div></div><input class="txt" id="pUser" maxlength="40" placeholder="Optional" aria-label="What to call you"></div>
+      </div>
+      <div class="group-title">Personality</div>
+      <div class="persons" id="persons" role="radiogroup" aria-label="Personality"></div>
+      <div class="group" id="customBox" hidden><textarea id="pCustom" maxlength="1000" aria-label="Describe the personality"
+        placeholder="e.g. A grumpy old pirate who secretly loves helping. Calls good news “treasure” and hates Mondays."></textarea></div>
+      <div class="group-title">Talking</div>
+      <div class="group"><div class="row"><div class="grow">Reply length<div class="sub">Short is best for quick commands.</div></div><span data-seg="replyLength"></span></div>
+        <div class="row"><div class="grow">Turn music down while we talk<div class="sub">Fades music and videos down when you start talking, and back up after.</div></div><span data-switch="duckMusic"></span></div>
+        <div class="row"><div class="grow">How much quieter</div><span data-seg="duckLevel"></span></div></div>
+      <p class="hint">Changes apply the next time you start talking.</p>`));
+    el.querySelectorAll('[data-switch]').forEach((x) => x.replaceWith(switchEl(x.dataset.switch)));
+    const nameIn = $('#pName', el), userIn = $('#pUser', el), wakeName = $('[data-keep-name]', el);
+    const showName = () => { wakeName.textContent = (settings.agentName || '').trim() || 'Jonny'; };
+    nameIn.value = settings.agentName === 'Jonny' ? '' : settings.agentName || ''; userIn.value = settings.userName || ''; showName();
+    nameIn.onchange = async () => { await save({ agentName: nameIn.value.trim() || 'Jonny' }); showName(); };
+    userIn.onchange = () => save({ userName: userIn.value.trim() });
+    const custom = $('#pCustom', el); custom.value = settings.personalityCustom || '';
+    let t; custom.oninput = () => { clearTimeout(t); t = setTimeout(() => save({ personalityCustom: custom.value.trim() }), 500); };
+    const draw = () => {
+      $('#persons', el).innerHTML = PERSONAS.map(([id, em, name, blurb]) => `<button class="person${settings.personality === id ? ' on' : ''}" role="radio" aria-checked="${settings.personality === id}" data-p="${id}"><span class="em">${em}</span><span><b>${name}</b><small>${blurb}</small></span></button>`).join('');
+      $('#customBox', el).hidden = settings.personality !== 'custom';
+    };
+    $('#persons', el).onclick = async (e) => {
+      const b = e.target.closest('[data-p]'); if (!b) return;
+      await save({ personality: b.dataset.p }); draw();
+      if (b.dataset.p === 'custom') custom.focus();
+    };
+    draw();
+    el.querySelectorAll('[data-seg]').forEach((x) => x.replaceWith(segEl(x.dataset.seg)));
+  },
+
+  look(el) {
+    el.append(h(`
+      <div class="group-title">Material</div>
+      <div class="group"><div class="styles" id="mats">
+        ${['solid', 'glass', 'clear'].map((m) => `<button class="style-opt" data-mat="${m}"><div class="mini-screen"><i class="notchy ${m}"></i><i class="bar ${m}"></i></div>${{ solid: 'Solid', glass: 'Glass', clear: 'Clear glass' }[m]}</button>`).join('')}
+      </div></div>
+      <div class="group-title">Accent colour</div>
+      <div class="group"><div class="swatches" id="swatches" role="radiogroup" aria-label="Accent colour"></div></div>
+      <div class="group-title">Size</div>
+      <div class="group">
+        <div class="row"><div class="grow">Island</div><span data-seg="islandSize"></span></div>
+        <div class="row"><div class="grow">Taskbar</div><span data-seg="dockSize"></span></div>
+      </div>
+      <div class="group-title">Music animation</div>
+      <div class="group"><div class="vizzes playing" id="vizzes" role="radiogroup" aria-label="Music animation"></div>
+        <div class="row"><div class="grow">Colour<div class="sub">Song picks the main colour of the album cover.</div></div><span data-seg="vizColour"></span></div>
+        <div class="row"><div class="grow">Move to the music<div class="sub">Follows how loud the song is right now. Tap the animation to play or pause.</div></div><span data-switch="vizReactive"></span></div></div>
+      <p class="hint">Glass lets what's behind show through, tinted so text stays readable. The accent colour is used for switches, highlights and selected things.</p>`));
+    const mats = () => $$('[data-mat]', el).forEach((b) => b.classList.toggle('on', (settings.material || 'solid') === b.dataset.mat));
+    $('#mats', el).onclick = async (e) => { const b = e.target.closest('[data-mat]'); if (!b) return; await save({ material: b.dataset.mat }); mats(); };
+    mats();
+    // Music animation choices, each shown moving in a sample song colour.
+    const vz = () => {
+      $('#vizzes', el).innerHTML = Object.entries(VIZ).map(([k, label]) => `<button class="viz-opt${(settings.vizStyle || 'bars') === k ? ' on' : ''}" role="radio" aria-checked="${(settings.vizStyle || 'bars') === k}" data-viz="${k}"><span class="stage">${k === 'off' ? '<span class="dim">—</span>' : vizHTML(k)}</span>${label}</button>`).join('');
+      applyVizColour($('#vizzes', el), settings, 'hsl(330 85% 68%)');
+    };
+    $('#vizzes', el).onclick = async (e) => { const b = e.target.closest('[data-viz]'); if (!b) return; await save({ vizStyle: b.dataset.viz }); vz(); };
+    vz();
+    $('#vizzes', el).parentElement.addEventListener('click', (e) => { if (e.target.closest('.seg')) setTimeout(vz, 50); });
+    const sw = () => { $('#swatches', el).innerHTML = Object.entries(ACCENTS).map(([k, c]) => `<button class="swatch${(settings.accent || 'blue') === k ? ' on' : ''}" role="radio" aria-checked="${(settings.accent || 'blue') === k}" aria-label="${k}" title="${k[0].toUpperCase() + k.slice(1)}" data-acc="${k}" style="background:${c};color:${c}"></button>`).join(''); };
+    $('#swatches', el).onclick = async (e) => { const b = e.target.closest('[data-acc]'); if (!b) return; await save({ accent: b.dataset.acc }); sw(); };
+    sw();
+    el.querySelectorAll('[data-seg]').forEach((x) => x.replaceWith(segEl(x.dataset.seg)));
+    el.querySelectorAll('[data-switch]').forEach((x) => x.replaceWith(switchEl(x.dataset.switch)));
+  },
+
+  laptop(el) {
+    el.append(h(`
+      <div class="group-title">Battery</div>
+      <div class="group">
+        <div class="row"><div class="grow">Show battery percentage<div class="sub">Next to the battery on the taskbar.</div></div><span data-switch="batteryPct"></span></div>
+        <div class="row"><div class="grow">Charging animation<div class="sub">The island fills up green when you plug in, and tells you when you unplug.</div></div><span data-switch="chargeAnim"></span></div>
+        <div class="row"><div class="grow">Warn me when the battery is low</div><span data-seg="lowBattery"></span></div>
+      </div>
+      <div class="group-title">Power mode</div>
+      <div class="group">
+        <div class="row"><div class="grow">On battery, switch to<div class="sub">Efficiency makes the battery last longer.</div></div><span data-seg="batteryPowerMode"></span></div>
+        <div class="row"><div class="grow">Plugged in, switch to</div><span data-seg="pluggedPowerMode"></span></div>
+      </div>
+      <p class="hint" id="noBat">You can also flip the power mode any time from the taskbar's quick settings.</p>`));
+    el.querySelectorAll('[data-switch]').forEach((x) => x.replaceWith(switchEl(x.dataset.switch)));
+    el.querySelectorAll('[data-seg]').forEach((x) => x.replaceWith(segEl(x.dataset.seg)));
+    island.invoke('state:get').then((st) => { if (st?.stats && !st.stats.battery) $('#noBat', el).textContent = 'No battery found on this PC, so the battery options wait until you run Jonny on a laptop. The power mode still works here, from quick settings too.'; }).catch(() => {});
+  },
+
+  wake(el) {
+    el.append(h(`
+      <div class="group">
+        <div class="row"><div class="grow">Listen for “Hey Jonny”<div class="sub">Or just “Jonny”. Works offline.</div></div><span data-switch="wakeWord"></span></div>
+        <div class="row"><div class="grow">Sensitivity<div class="sub">Lower it if Jonny wakes up on his own.</div></div><span class="dim" style="font-size:11px">Strict</span><input type="range" min="0.4" max="0.85" step="0.05" aria-label="Wake word sensitivity"><span class="dim" style="font-size:11px">Easy</span></div>
+        <div class="row"><div class="grow">Test your mic<div class="sub">Say “Hey Jonny” — the check lights up when he hears you.</div></div><div class="meter"><i></i></div><span class="heard">✓ Heard</span></div>
+      </div>`));
+    $('[data-switch]', el).replaceWith(switchEl('wakeWord'));
+    const range = $('input[type=range]', el);
+    // The slider reads "easy" on the right, so it's flipped against the confidence threshold.
+    range.value = 1.25 - settings.wakeSensitivity;
+    range.onchange = () => save({ wakeSensitivity: +(1.25 - range.value).toFixed(2) });
+    meters.push({ fill: $('.meter i', el), heard: $('.heard', el) });
+  },
+
+  prefs(el) {
+    el.append(h(`
+      <div class="group-title">Style</div>
+      <div class="group"><div class="styles">
+        <button class="style-opt" data-style="notch"><div class="mini-screen notch"><i></i></div>Notch</button>
+        <button class="style-opt" data-style="island"><div class="mini-screen float"><i></i></div>Floating island</button>
+      </div></div>
+      <div class="group">
+        <div class="row"><div class="grow">Open at login<div class="sub">Start Jonny when Windows starts.</div></div><span data-switch="openAtLogin"></span></div>
+      </div>`));
+    $('[data-switch]', el).replaceWith(switchEl('openAtLogin'));
+    $$('.style-opt', el).forEach((b) => {
+      b.classList.toggle('on', settings.style === b.dataset.style);
+      b.onclick = async () => { await save({ style: b.dataset.style }); $$('.style-opt').forEach((x) => x.classList.toggle('on', x.dataset.style === settings.style)); };
+    });
+  },
+
+  island(el) {
+    el.append(h(`
+      <div class="group-title">Over other apps</div>
+      <div class="group">
+        <div class="row"><div class="grow">Slim over apps<div class="sub">Shrink to a thin strip over maximized windows like Chrome. Point at it to open.</div></div><span data-switch="slimOverApps"></span></div>
+        <div class="row"><div class="grow">Hide over fullscreen apps and games<div class="sub">Otherwise it stays as a slim strip.</div></div><span data-switch="hideInFullscreen"></span></div>
+      </div>
+      <div class="group-title">While resting</div>
+      <div class="group"><div class="row"><div class="grow">Show on the resting notch</div>
+        <select id="resting" class="sel"><option value="none">Nothing</option><option value="time">Time</option><option value="date">Date</option></select></div></div>
+      <div class="group-title">Clipboard</div>
+      <div class="group"><div class="row"><div class="grow">Keep clipboard history<div class="sub">Text, links and pictures you copy, stored only on this PC.</div></div><span data-switch="clipboard"></span></div></div>
+      <div class="group-title">Weather</div>
+      <div class="group"><div class="field"><input id="city" placeholder="Your city, e.g. Toronto" aria-label="City for the weather" style="font-family:inherit"><button class="btn primary" id="citySave">Save</button></div>
+        <div class="status" id="cityStatus"></div></div>
+      <p class="hint">Weather comes from Open-Meteo, a free service. Only the city name is sent.</p>
+      <div class="group-title">Focus timer</div>
+      <div class="group">
+        <div class="row"><div class="grow">Focus for</div><span data-seg="focusMins"></span></div>
+        <div class="row"><div class="grow">Break for</div><span data-seg="breakMins"></span></div>
+        <div class="row"><div class="grow">Start the break by itself<div class="sub">When a focus session ends.</div></div><span data-switch="focusAutoBreak"></span></div>
+        <div class="row"><div class="grow">Play a sound when time's up</div><span data-switch="focusSound"></span></div>
+      </div>
+      <div class="group-title">Agents</div>
+      <div class="group">
+        <div class="row"><div class="grow">Show Claude Code agents<div class="sub">An Agents tab lists the Claude Code sessions on this PC: working, done, or waiting on you.</div></div><span data-switch="agents"></span></div>
+        <div class="row"><div class="grow">Tell me when one finishes or needs me</div><span data-switch="agentToasts"></span></div>
+      </div>
+      <p class="hint">The focus timer lives in Widgets; its countdown shows on the closed island while it runs.</p>`));
+    el.querySelectorAll('[data-switch]').forEach((s) => s.replaceWith(switchEl(s.dataset.switch)));
+    el.querySelectorAll('[data-seg]').forEach((x) => x.replaceWith(segEl(x.dataset.seg)));
+    const sel = $('#resting', el); sel.value = settings.resting || 'none';
+    sel.onchange = () => save({ resting: sel.value });
+    const city = $('#city', el); city.value = settings.weatherCity || '';
+    const status = $('#cityStatus', el);
+    const saveCity = async () => {
+      await save({ weatherCity: city.value.trim() });
+      status.className = 'status'; status.textContent = 'Checking…';
+      const w = await island.invoke('weather');
+      if (w.ok) { status.className = 'status ok'; status.textContent = `✓ ${w.place}: ${w.temp}°`; }
+      else { status.className = 'status err'; status.textContent = w.reason === 'notfound' ? 'Couldn’t find that city.' : w.reason === 'city' ? '' : 'No connection.'; }
+    };
+    $('#citySave', el).onclick = saveCity;
+    city.onkeydown = (e) => { if (e.key === 'Enter') saveCity(); }
+  },
+
+  taskbar(el) {
+    el.append(h(`
+      <div class="group">
+        <div class="row"><div class="grow">Jonny's taskbar<div class="sub">A bar along the bottom with Start, your apps, music, quick settings and the clock.</div></div><span data-switch="dock"></span></div>
+        <div class="row"><div class="grow">Windows key opens Jonny's Start<div class="sub">Win + other keys still work as usual. In fullscreen games the key is left to Windows.</div></div><span data-switch="winKeyStart"></span></div>
+        <div class="row"><div class="grow">Hide Windows' taskbar<div class="sub">Comes back by itself whenever Jonny's taskbar is off or Jonny closes.</div></div><span data-switch="hideWinTaskbar"></span></div>
+        <div class="row"><div class="grow">Step aside for maximized windows<div class="sub">Push the pointer to the bottom edge to bring it back.</div></div><span data-switch="dockAutoHide"></span></div>
+        <div class="row"><div class="grow">Magnify icons<div class="sub">Icons grow under the pointer, like the Mac's Dock.</div></div><span data-switch="magnify"></span></div>
+        <div class="row"><div class="grow">Show open apps that aren't pinned<div class="sub">Turn off to keep only your pinned apps on the bar.</div></div><span data-switch="dockRunning"></span></div>
+      </div>
+      <div id="hiddenApps"></div>
+      <div class="group-title">Start button</div>
+      <div class="group"><div class="logos" id="logos"></div>
+        <div class="logo-extra" id="logoText" hidden><span class="dim">Letters or emoji:</span><input id="logoTextIn" maxlength="16" placeholder="J" aria-label="Start button letters or emoji"></div>
+        <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
+      <div class="group-title">Style</div>
+      <div class="group"><div class="styles">
+        <button class="style-opt" data-dock="float"><div class="mini-screen dock-float"><i></i></div>Floating</button>
+        <button class="style-opt" data-dock="edge"><div class="mini-screen dock-edge"><i></i></div>On the edge</button>
+      </div></div>
+      <p class="hint">Right-click an app on the taskbar or in Start to pin or unpin it.</p>`));
+    el.querySelectorAll('[data-switch]').forEach((s) => s.replaceWith(switchEl(s.dataset.switch)));
+    // Start button logo: presets, your own letters/emoji, or any picture (shrunk to 96 px and kept in settings).
+    const NAMES = { orb: 'Aurora', sunset: 'Sunset', ocean: 'Ocean', mono: 'Mono', grid: 'Grid', text: 'Letters', image: 'Picture' };
+    const drawLogos = () => {
+      const cur = settings.startLogo || 'orb';
+      $('#logos', el).innerHTML = LOGOS.map((k) => `<button class="logo-opt${k === cur ? ' on' : ''}" data-logo="${k}"><span class="tile">${k === 'image' && !settings.startLogoImage ? '<span style="font-size:20px">＋</span>' : logoHTML(settings, k)}</span>${NAMES[k]}</button>`).join('');
+      $('#logoText', el).hidden = cur !== 'text';
+    };
+    // Apps hidden with right-click > Hide from taskbar, each with a Show button.
+    const hid = () => {
+      const list = settings.dockHidden || [];
+      $('#hiddenApps', el).innerHTML = list.length ? `<div class="group-title">Hidden from the taskbar</div><div class="group">${list.map((k, i) => `<div class="row"><div class="grow">${esc(k.split(/[\\/!]/).pop().replace(/\.exe$/i, ''))}</div><button class="btn" data-show="${i}">Show</button></div>`).join('')}</div>` : '';
+    };
+    $('#hiddenApps', el).onclick = async (e) => { const b = e.target.closest('[data-show]'); if (!b) return; await save({ dockHidden: (settings.dockHidden || []).filter((_, i) => i !== +b.dataset.show) }); hid(); };
+    hid();
+    island.on('settings', (s2) => { if (JSON.stringify(s2.dockHidden) !== JSON.stringify(settings.dockHidden)) { settings = s2; hid(); } });
+    const tin = $('#logoTextIn', el); tin.value = settings.startLogoText || '';
+    tin.oninput = async () => { await save({ startLogoText: tin.value.trim() }); drawLogos(); };
+    $('#logos', el).onclick = async (e) => {
+      const k = e.target.closest('[data-logo]')?.dataset.logo; if (!k) return;
+      if (k === 'image') { $('#logoFile', el).click(); return; }
+      await save({ startLogo: k }); drawLogos();
+      if (k === 'text') tin.focus();
+    };
+    $('#logoFile', el).onchange = async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try {
+        const img = await createImageBitmap(f), c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+        const sz = Math.min(img.width, img.height); // centre square crop
+        c.getContext('2d').drawImage(img, (img.width - sz) / 2, (img.height - sz) / 2, sz, sz, 0, 0, 96, 96);
+        await save({ startLogo: 'image', startLogoImage: c.toDataURL('image/png') });
+      } catch {}
+      drawLogos();
+    };
+    drawLogos();
+    el.querySelectorAll('[data-dock]').forEach((b) => {
+      b.classList.toggle('on', (settings.dockStyle || 'float') === b.dataset.dock);
+      b.onclick = async () => { await save({ dockStyle: b.dataset.dock }); el.querySelectorAll('[data-dock]').forEach((x) => x.classList.toggle('on', x.dataset.dock === settings.dockStyle)); };
+    });
+  },
+
+  shortcuts(el) {
+    el.append(h(`
+      <div class="group">
+        <div class="row"><div class="grow">Talk to Jonny</div><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></div>
+        <div class="row"><div class="grow">Mute your mic everywhere</div>${(settings.micHotkey || 'Control+Alt+M').replace('Control', 'Ctrl').split('+').map((k) => `<kbd>${k}</kbd>`).join('')}</div>
+        <div class="row"><div class="grow">…or just say</div><span class="dim">“Hey Jonny”</span></div>
+        <div class="row"><div class="grow">Open the island</div><span class="dim">Rest the pointer on it</span></div>
+        <div class="row"><div class="grow">End a conversation</div><span class="dim">“Bye Jonny”, or wait</span></div>
+        <div class="row"><div class="grow">Settings</div><span class="dim">Gear in the island, or the tray icon</span></div>
+      </div>`));
+  },
+};
+function alertLine(el, text) { const p = $('.hint', el); if (p) { p.style.color = '#ff6961'; p.textContent = text; } }
+
+// ---------- Mic level + wake test ----------
+const meters = [];
+const mic = new Mic();
+let micOn = false;
+async function ensureMic() { if (!micOn) { micOn = true; try { await mic.start(); } catch { micOn = false; } } }
+function loop() {
+  const lvl = mic.level();
+  for (const m of meters) m.fill.style.width = `${Math.round(lvl * 100)}%`;
+  $('#wakeOrb')?.style.setProperty('--lvl', lvl.toFixed(3));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+island.on('wake', () => meters.forEach((m) => { m.heard.classList.add('on'); setTimeout(() => m.heard.classList.remove('on'), 2500); }));
+
+// ---------- Onboarding flow ----------
+const steps = $$('.step');
+let at = 0, keyReady = false;
+function markKeyReady(v) { keyReady = v; updateNav(); }
+$('#dots').append(...steps.map(() => document.createElement('i')));
+function updateNav() {
+  const name = steps[at].dataset.step;
+  $('#back').style.visibility = at ? 'visible' : 'hidden';
+  $('#next').textContent = name === 'welcome' ? 'Get Started' : name === 'done' ? 'Start Using Jonny' : 'Continue';
+  $('#next').disabled = name === 'key' && !keyReady;
+  $$('#dots i').forEach((d, i) => d.classList.toggle('on', i === at));
+}
+function go(i) {
+  steps.forEach((s, j) => { s.classList.toggle('on', j === i); s.classList.toggle('left', j < i); });
+  at = i;
+  if (steps[i].dataset.step === 'wake') ensureMic();
+  updateNav();
+}
+$('#next').onclick = () => (at === steps.length - 1 ? island.send('setup:done') : go(at + 1));
+$('#back').onclick = () => go(Math.max(0, at - 1));
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !document.body.classList.contains('settings') && e.target.tagName !== 'INPUT') $('#next').click(); });
+
+// ---------- Settings sidebar ----------
+const PAGES = [
+  ['general', 'General', '#8e8e93', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'],
+  ['island', 'Island', '#1c1c1e', '<rect x="5" y="9" width="14" height="6" rx="3" fill="#fff" stroke="none"/>'],
+  ['taskbar', 'Taskbar', '#5e5ce6', '<rect x="3" y="15" width="18" height="5" rx="2"/><path d="M7 17.5h.01M11 17.5h.01M15 17.5h.01"/>'],
+  ['laptop', 'Laptop', '#34c759', '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>'],
+  ['look', 'Look', '#ff375f', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.7-1 1.2-2-.6-1.2.2-2.5 1.6-2.5H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10.5" r="1"/>'],
+  ['personality', 'Personality', '#ffd60a', '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>'],
+  ['voice', 'Jonny\'s Voice', '#bf5af2', '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'],
+  ['wake', '“Hey Jonny”', '#ff9f0a', '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'],
+  ['key', 'Gemini Key', '#0a84ff', '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l3 3M15 8l2 2"/>'],
+  ['shortcuts', 'Shortcuts', '#30d158', '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>'],
+];
+function showPage(id) {
+  $$('.nav').forEach((n) => n.classList.toggle('on', n.dataset.page === id));
+  $$('.page').forEach((p) => p.classList.toggle('on', p.dataset.page === id));
+  if (id === 'wake') ensureMic();
+}
+$('#sidebar').append(...PAGES.map(([id, label, color, icon]) => {
+  const b = h(`<button class="nav" data-page="${id}"><span class="sq" style="background:${color}"><svg viewBox="0 0 24 24">${icon}</svg></span>${label}</button>`).firstChild;
+  b.onclick = () => showPage(id);
+  return b;
+}));
+
+// ---------- Start ----------
+island.invoke('settings:get').then((s) => {
+  settings = s;
+  $$('[data-group]').forEach((el) => GROUPS[el.dataset.group](el));
+  applyTheme(s);
+  if (s.setupDone) { document.body.classList.add('settings'); showPage('general'); }
+  else go(0);
+});
+</script>
+</body>
+</html>

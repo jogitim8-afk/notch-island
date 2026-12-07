@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+  :root { --spring: cubic-bezier(.3, 1.35, .5, 1); --glass: #0e0e10f7; --line: #ffffff14; --dim: #8e8e93; --blue: #0a84ff; --popbg: #18181afc; --popsheen: none; }
+  html[data-material=glass] { --glass: #17171dc4; --popbg: #1c1c22e8; --popsheen: linear-gradient(#ffffff10, #ffffff00 120px); }
+  html[data-material=clear] { --glass: #1c1c2385; --popbg: #1c1c22c7; --popsheen: linear-gradient(#ffffff12, #ffffff00 120px); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; cursor: default;
+    font: 12.5px/1.3 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  button { appearance: none; background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  svg { display: block; }
+  .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- The bar ---------- */
+  #bar {
+    position: absolute; left: 50%; bottom: 8px; translate: -50% 0; height: 56px; padding: 0 8px; zoom: var(--dz, 1);
+    display: flex; align-items: center; gap: 4px; border-radius: 20px;
+    background: var(--glass); box-shadow: 0 0 0 .5px #ffffff1f, 0 12px 40px #0009;
+    transition: translate .45s var(--spring), opacity .3s;
+  }
+  html[data-material=glass] #bar, html[data-material=clear] #bar { background-image: linear-gradient(180deg, #ffffff1c, #ffffff04 45%); box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 .5px #ffffff2e, 0 12px 40px #0007; }
+  body.edge #bar { bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 0 0 .5px #ffffff14; }
+  body.edge #bar::before, body.edge #bar::after { content: ''; position: absolute; bottom: 0; width: 12px; height: 12px; }
+  body.edge #bar::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 11.5px, var(--glass) 12px); }
+  body.edge #bar::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--glass) 12px); }
+  body.hidden #bar { translate: -50% 130%; opacity: 0; transition: translate .35s cubic-bezier(.5, 0, .75, 0), opacity .3s .1s; }
+  .sep { width: 1px; height: 28px; background: #ffffff1f; margin: 0 6px; flex: none; }
+
+  .cell { position: relative; width: 46px; height: 56px; display: grid; place-items: center; flex: none; }
+  .cell .app { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; transform-origin: 50% 100%;
+    transition: transform .18s ease-out, background .15s; }
+  .cell .app img { width: 32px; height: 32px; image-rendering: -webkit-optimize-contrast; filter: drop-shadow(0 2px 3px #0006); }
+  .cell .app .letter { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: linear-gradient(160deg, #48484a, #2c2c2e); }
+  .cell:hover .app { background: #ffffff12; }
+  .cell:active .app { filter: brightness(.8); }
+  .dots { position: absolute; bottom: 3px; left: 50%; translate: -50% 0; display: flex; gap: 3px; }
+  .dots i { width: 4px; height: 4px; border-radius: 2px; background: #ffffffa6; transition: width .25s var(--spring), background .2s; }
+  .cell.active .dots i:first-child { width: 14px; background: #fff; }
+
+  /* Start: Jonny's orb in a dark glass tile */
+  #start .app { background: radial-gradient(120% 90% at 50% 0%, #34343a, #101013 70%); box-shadow: inset 0 0 0 .5px #ffffff2e, inset 0 1px 0 #ffffff1a, 0 3px 10px #0008; }
+  #start:hover .logo::before { animation: spin 2.4s linear infinite; }
+  #start:active .app { filter: brightness(.85); }
+  @keyframes spin { to { rotate: 1turn; } }
+
+  /* Now playing */
+  .np { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 8px 0 5px; border-radius: 12px; max-width: 250px; transition: background .15s; }
+  .np:hover { background: #ffffff10; }
+  .np .art { width: 32px; height: 32px; border-radius: 8px; background: #2c2c2e center/cover; flex: none; }
+  .np .txt { min-width: 0; line-height: 1.25; }
+  .np .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np .a { color: var(--dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np .pp { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .np .pp:hover { background: #ffffff1a; }
+  .np .pp svg { width: 14px; height: 14px; fill: #fff; }
+
+  /* Status + clock */
+  .status { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 12px; transition: background .15s; }
+  .status:hover, .status.on { background: #ffffff12; }
+  .status .ico { width: 17px; height: 17px; }
+  .status .off { color: #ff453a; }
+  .bat { display: flex; align-items: center; gap: 4px; font-size: 11.5px; }
+  .clock { height: 40px; padding: 0 12px; white-space: nowrap; border-radius: 12px; text-align: right; line-height: 1.25; display: flex; flex-direction: column; justify-content: center; transition: background .15s; }
+  .clock:hover, .clock.on { background: #ffffff12; }
+  .clock .d { color: var(--dim); font-size: 11.5px; }
+  .clock .tm { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .desk { width: 8px; height: 40px; border-radius: 4px; margin-left: 2px; transition: background .15s; }
+  .desk:hover { background: #ffffff26; }
+
+  /* Tooltip */
+  #tip { position: absolute; bottom: 84px; padding: 5px 10px; border-radius: 8px; background: #1c1c1ef2; box-shadow: 0 0 0 .5px #ffffff1f, 0 6px 20px #0008;
+    font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; translate: -50% 4px; transition: opacity .12s, translate .2s; }
+  #tip.on { opacity: 1; translate: -50% 0; }
+
+  /* ---------- Pop-ups ---------- */
+  .pop { position: absolute; bottom: calc(20px + 56px * var(--dz, 1)); background: var(--popsheen), var(--popbg); border-radius: 22px; box-shadow: 0 0 0 .5px #ffffff1f, 0 24px 60px #000b;
+    opacity: 0; scale: .96; translate: 0 10px; pointer-events: none; transform-origin: 50% 100%;
+    transition: opacity .18s, scale .35s var(--spring), translate .35s var(--spring); }
+  .pop.on { opacity: 1; scale: 1; translate: 0 0; pointer-events: auto; }
+  body.hidden .pop { display: none; }
+
+  /* Start */
+  #startPop { width: 640px; height: 540px; left: 50%; margin-left: -320px; display: flex; flex-direction: column; padding: 20px 22px 0; }
+  .search { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-radius: 12px; background: #ffffff12; box-shadow: inset 0 0 0 .5px #ffffff14; }
+  .search input { flex: 1; background: none; border: 0; outline: 0; color: #fff; font: 14px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+  .search input::placeholder { color: var(--dim); }
+  .search .ico { color: var(--dim); }
+  .section { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 4px 8px; }
+  .section h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 12px; min-width: 0; transition: background .12s; }
+  .tile:hover, .tile.sel { background: #ffffff12; }
+  .tile img, .tile .letter { width: 36px; height: 36px; border-radius: 9px; }
+  .tile .letter { display: grid; place-items: center; font-weight: 700; font-size: 16px; background: linear-gradient(160deg, #48484a, #2c2c2e); }
+  .tile span { font-size: 11.5px; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scroll { flex: 1; overflow-y: auto; margin: 0 -10px; padding: 0 10px 10px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; }
+  .empty { color: var(--dim); text-align: center; padding: 40px 0; }
+  .start-foot { height: 60px; margin: 0 -22px; padding: 0 18px 0 22px; display: flex; align-items: center; justify-content: space-between; border-top: .5px solid var(--line); border-radius: 0 0 22px 22px; background: #ffffff06; }
+  .me { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .me .orb { width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(from 0deg, #00c2ff, #6e5bff, #ff3fd1, #ff8a3d, #00c2ff); filter: blur(.3px); }
+  .powers { display: flex; gap: 4px; }
+  .pbtn { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #d1d1d6; transition: background .15s, color .15s; position: relative; }
+  .pbtn:hover { background: #ffffff14; color: #fff; }
+  .pbtn.confirm { background: #ff453a; color: #fff; width: auto; padding: 0 12px; font-weight: 600; font-size: 12px; }
+
+  /* Quick settings */
+  #qsPop { width: 360px; right: 90px; padding: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .qt { height: 64px; border-radius: 14px; background: #ffffff12; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 10px 12px; text-align: left; transition: background .15s; }
+  .qt:hover { background: #ffffff1c; }
+  .qt.on { background: var(--blue); }
+  .qt.on:hover { background: #409cff; }
+  .qt.red.on { background: #ff453a; }
+  .qt.pm-efficiency { background: #30d158; color: #000; } .qt.pm-performance { background: #ff9f0a; color: #000; }
+  .qt .ico { width: 18px; height: 18px; }
+  .qt span { font-size: 12px; font-weight: 600; }
+  .qt.split { position: relative; padding: 0; }
+  .qt.split .tog { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border-radius: inherit; text-align: left; }
+  .qt .more, .slider .more { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #ffffff14; }
+  .qt .more { position: absolute; top: 7px; right: 7px; }
+  .qt .more:hover, .slider .more:hover { background: #ffffff30; }
+  .qt .more .ico, .slider .more .ico { width: 14px; height: 14px; }
+  .ql-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ql-head b { flex: 1; font-size: 15px; }
+  .ql-head .back { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; }
+  .ql-head .back:hover { background: #ffffff14; }
+  .sw { width: 38px; height: 22px; border-radius: 11px; background: #ffffff2a; position: relative; transition: background .2s; flex: none; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: translate .2s var(--spring); box-shadow: 0 1px 3px #0006; }
+  .sw.on { background: var(--blue); } .sw.on::after { translate: 16px 0; }
+  .ql-items { max-height: 330px; overflow-y: auto; margin: 0 -8px; padding: 0 8px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; }
+  .qrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; text-align: left; }
+  .qrow:hover { background: #ffffff12; }
+  .qrow .qi { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #ffffff1c; flex: none; }
+  .qrow.on .qi { background: var(--blue); }
+  .qrow .qi .ico { width: 15px; height: 15px; }
+  .qrow .qn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .qrow .qn b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qrow .qn small { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qrow .qr { display: flex; align-items: center; gap: 6px; color: var(--dim); }
+  .qrow .qr .ico { width: 13px; height: 13px; }
+  .bars { display: flex; align-items: flex-end; gap: 1.5px; height: 12px; }
+  .bars i { width: 3px; border-radius: 1px; background: currentColor; opacity: .3; }
+  .bars i.f { opacity: 1; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #ffffff40; border-top-color: #fff; animation: spin .8s linear infinite; }
+  .join { display: flex; gap: 6px; padding: 2px 8px 8px 46px; }
+  .join input { flex: 1; min-width: 0; height: 30px; border-radius: 8px; background: #ffffff14; border: 0; color: #fff; padding: 0 10px; font: inherit; outline: none; }
+  .join input:focus { box-shadow: 0 0 0 2px var(--blue); }
+  .join button { height: 30px; padding: 0 12px; border-radius: 8px; background: var(--blue); font-weight: 600; }
+  .ql-note { color: var(--dim); text-align: center; padding: 22px 0; }
+  .ql-msg { color: #ff9f0a; font-size: 12px; padding: 6px 8px 0; }
+  .slider { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 4px; }
+  .slider button { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+  .slider button:hover { background: #ffffff14; }
+  .slider .pct { width: 34px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 6px; border-radius: 3px; cursor: pointer;
+    background: linear-gradient(to right, #fff var(--p, 50%), #ffffff2e var(--p, 50%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #0008; }
+  .qs-foot { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 12px; border-top: .5px solid var(--line); }
+  .link { color: var(--dim); font-size: 12px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; }
+  .link:hover { background: #ffffff12; color: #fff; }
+
+  /* Calendar */
+  #calPop { width: 320px; right: 12px; padding: 18px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head b { font-size: 15px; }
+  .cal-head button { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--dim); }
+  .cal-head button:hover { background: #ffffff14; color: #fff; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .cal .wd { color: var(--dim); font-size: 11px; font-weight: 600; padding-bottom: 6px; }
+  .cal .day { height: 32px; display: grid; place-items: center; border-radius: 50%; font-variant-numeric: tabular-nums; }
+  .cal .day.out { color: #48484a; }
+  .cal .day.today { background: #ff453a; font-weight: 700; }
+  .rem-title { margin: 16px 0 8px; font-size: 12px; font-weight: 600; color: var(--dim); display: flex; justify-content: space-between; }
+  .rem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #ffffff0a; margin-bottom: 6px; }
+  .rem .grow { flex: 1; min-width: 0; }
+  .rem .when { color: var(--dim); font-size: 11.5px; }
+  .rem button { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #ffffff4d; flex: none; }
+  .rem button:hover { box-shadow: inset 0 0 0 1.5px #30d158; background: #30d15833; }
+  .add { display: flex; gap: 6px; margin-top: 8px; }
+  .add input { flex: 1; min-width: 0; height: 32px; border-radius: 9px; border: 0; background: #ffffff12; color: #fff; padding: 0 10px; font: inherit; outline: 0; }
+  .add select { height: 32px; border-radius: 9px; border: 0; background: #ffffff12; color: #fff; font: inherit; padding: 0 6px; outline: 0; }
+  .add select option { background: #1c1c1e; }
+
+  /* Window previews + context menu */
+  #previews { padding: 10px; display: flex; gap: 10px; border-radius: 18px; }
+  .pv { width: 200px; border-radius: 12px; padding: 6px; transition: background .12s; position: relative; text-align: left; }
+  .pv:hover { background: #ffffff12; }
+  .pv .shot { width: 188px; height: 112px; border-radius: 8px; background: #0a0a0c; display: grid; place-items: center; overflow: hidden; box-shadow: inset 0 0 0 .5px #ffffff14; }
+  .pv .shot > img { width: 100%; height: 100%; object-fit: cover; }
+  .pv .ph img, .pv .ph .letter { width: 40px; height: 40px; opacity: .5; }
+  #previews.live .shot > * { visibility: hidden; } /* the live picture covers the box */
+  .pv .tt { margin-top: 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 22px; }
+  .pv .x { position: absolute; right: 8px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); opacity: 0; }
+  .pv:hover .x { opacity: 1; }
+  .pv .x:hover { background: #ff453a; color: #fff; }
+  .pv .x .ico { width: 10px; height: 10px; stroke-width: 2.6; }
+  #menu { padding: 6px; border-radius: 12px; min-width: 190px; }
+  #menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; text-align: left; }
+  #menu button:hover { background: var(--blue); }
+  #menu hr { border: 0; border-top: .5px solid var(--line); margin: 4px 6px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6a1 1 0 0 0 1.52.85l10.6-6.8a1 1 0 0 0 0-1.7L9.02 4.35A1 1 0 0 0 7.5 5.2z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.4" height="15" rx="1.4"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5.2 12.3a10.4 10.4 0 0 1 13.6 0M8.5 15.8a5.6 5.6 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 15.8a5.6 5.6 0 0 1 7 0M5.2 12.3a10.4 10.4 0 0 1 4-2.2M2 8.8a15 15 0 0 1 5-3M14 6.2a15 15 0 0 1 8 2.6"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-vol-low" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/></symbol>
+    <symbol id="i-vol-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M3 3l18 18M9 9v2.5a3 3 0 0 0 5 2.2M15 9.5V5.5a3 3 0 0 0-5.7-1.3M5.5 11a6.5 6.5 0 0 0 10.7 5M18.4 12.8A6.4 6.4 0 0 0 18.5 11M12 17.5V21"/></symbol>
+    <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4.5V2.5L17 7 7 17"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.3 7a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></symbol>
+    <symbol id="i-signout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="7" rx="2"/><rect x="16" y="14" width="4.5" height="7" rx="2"/></symbol>
+    <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13.5 15-14-0.5 10-6 15-14 15zM5 19l7-7"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4.5"/><circle cx="12" cy="14" r="1.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<div id="bar" class="hit">
+  <button class="cell" id="start" aria-label="Start"><div class="app"></div></button>
+  <div class="sep"></div>
+  <div id="apps" style="display:flex;align-items:center"></div>
+  <div class="sep" id="npSep" hidden></div>
+  <div class="np" id="np" hidden>
+    <div class="art" id="npArt"></div>
+    <div class="txt"><div class="t" id="npT"></div><div class="a" id="npA"></div></div>
+    <div id="npViz" style="display:flex"></div>
+    <button class="pp" id="npPP" aria-label="Play or pause"><svg><use id="npPPi" href="#i-play"/></svg></button>
+  </div>
+  <div class="sep"></div>
+  <button class="status" id="status" aria-label="Quick settings">
+    <svg class="ico" id="stMic" hidden><use href="#i-mic-off"/></svg>
+    <svg class="ico"><use id="stWifi" href="#i-wifi"/></svg>
+    <svg class="ico"><use id="stVol" href="#i-vol"/></svg>
+    <span class="bat" id="stBat" hidden></span>
+  </button>
+  <button class="clock" id="clock" aria-label="Calendar"><span class="tm" id="time"></span><span class="d" id="date"></span></button>
+  <button class="desk" id="desk" aria-label="Show desktop" title="Show desktop"></button>
+</div>
+
+<div id="tip"></div>
+
+<!-- Start -->
+<div class="pop hit" id="startPop" role="dialog" aria-label="Start">
+  <label class="search"><svg class="ico"><use href="#i-search"/></svg><input id="q" placeholder="Search apps" spellcheck="false" autocomplete="off"></label>
+  <div class="scroll" id="startBody"></div>
+  <div class="start-foot">
+    <div class="me"><div class="orb"></div><span id="hello">Hey there</span></div>
+    <div class="powers">
+      <button class="pbtn" data-power="lock" title="Lock"><svg class="ico"><use href="#i-lock"/></svg></button>
+      <button class="pbtn" data-power="sleep" title="Sleep"><svg class="ico"><use href="#i-moon"/></svg></button>
+      <button class="pbtn" data-power="signout" title="Sign out" data-confirm="Sign out"><svg class="ico"><use href="#i-signout"/></svg></button>
+      <button class="pbtn" data-power="restart" title="Restart" data-confirm="Restart"><svg class="ico"><use href="#i-restart"/></svg></button>
+      <button class="pbtn" data-power="shutdown" title="Shut down" data-confirm="Shut down"><svg class="ico"><use href="#i-power"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick settings -->
+<div class="pop hit" id="qsPop" role="dialog" aria-label="Quick settings">
+  <div id="qsMain">
+  <div class="tiles">
+    <div class="qt split" id="qtWifi"><button class="tog" aria-label="Turn Wi-Fi on or off"><svg class="ico"><use href="#i-wifi"/></svg><span>Wi-Fi</span></button><button class="more" data-list="wifi" aria-label="Wi-Fi networks" title="Networks"><svg class="ico"><use href="#i-right"/></svg></button></div>
+    <div class="qt split" id="qtBt"><button class="tog" aria-label="Turn Bluetooth on or off"><svg class="ico"><use href="#i-bt"/></svg><span>Bluetooth</span></button><button class="more" data-list="bt" aria-label="Bluetooth devices" title="Devices"><svg class="ico"><use href="#i-right"/></svg></button></div>
+    <button class="qt" id="qtPower" title="Power mode: click to switch" hidden><svg class="ico"><use id="qtPowerI" href="#i-gauge"/></svg><span id="qtPowerL">Balanced</span></button>
+    <button class="qt red" id="qtMic"><svg class="ico"><use id="qtMicI" href="#i-mic"/></svg><span id="qtMicL">Mic on</span></button>
+  </div>
+  <div class="slider"><button id="muteBtn" aria-label="Mute"><svg class="ico"><use id="volI" href="#i-vol"/></svg></button><input type="range" id="vol" min="0" max="100" aria-label="Volume"><span class="pct" id="volP"></span><button class="more" data-list="audio" aria-label="Sound output" title="Sound output"><svg class="ico"><use href="#i-right"/></svg></button></div>
+  <div class="slider" id="brightRow" hidden><button aria-hidden="true" tabindex="-1"><svg class="ico"><use href="#i-sun"/></svg></button><input type="range" id="bright" min="0" max="100" aria-label="Brightness"><span class="pct" id="brightP"></span></div>
+  <div class="qs-foot">
+    <button class="link" id="winSettings"><svg class="ico"><use href="#i-gear"/></svg>Windows Settings</button>
+    <button class="link" id="jonnySettings">Jonny Settings</button>
+  </div>
+  </div>
+  <div id="qsList" hidden>
+    <div class="ql-head"><button class="back" id="qlBack" aria-label="Back"><svg class="ico"><use href="#i-left"/></svg></button><b id="qlTitle"></b><button class="sw" id="qlSwitch" role="switch"></button></div>
+    <div class="ql-items" id="qlItems"></div>
+    <div class="ql-msg" id="qlMsg" hidden></div>
+    <div class="qs-foot"><button class="link" id="qlMore"><svg class="ico"><use href="#i-gear"/></svg><span id="qlMoreL"></span></button></div>
+  </div>
+</div>
+
+<!-- Calendar + reminders -->
+<div class="pop hit" id="calPop" role="dialog" aria-label="Calendar">
+  <div class="cal-head"><button id="calPrev" aria-label="Previous month"><svg class="ico"><use href="#i-left"/></svg></button><b id="calTitle"></b><button id="calNext" aria-label="Next month"><svg class="ico"><use href="#i-right"/></svg></button></div>
+  <div class="cal" id="cal"></div>
+  <div class="rem-title"><span>Reminders</span></div>
+  <div id="rems"></div>
+  <div class="add">
+    <input id="remText" placeholder="Remind me to…" aria-label="Reminder">
+    <select id="remWhen" aria-label="When">
+      <option value="10">in 10 min</option><option value="30">in 30 min</option><option value="60">in 1 hour</option>
+      <option value="180">in 3 hours</option><option value="tomorrow">tomorrow 9 AM</option>
+    </select>
+  </div>
+</div>
+
+<div class="pop hit" id="previews"></div>
+<div class="pop hit" id="menu"></div>
+
+<script src="logo.js"></script>
+<script src="theme.js"></script>
+<script src="viz.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s = '') => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let settings = {}, pins = [], wins = [], apps = [], stats = null, np = null;
+let lastActive = 0, openPop = null;
+
+// ---------- Click-through: only the bar and open pop-ups take the mouse ----------
+let inside = false;
+document.addEventListener('mousemove', (e) => {
+  const now = !!e.target.closest?.('.hit');
+  if (now !== inside) { inside = now; island.send('mouse', now); island.send('dock:hover', now || !!openPop); }
+});
+
+// ---------- Pop-ups ----------
+function show(id) {
+  const was = openPop;
+  closePops();
+  if (was === id) return;
+  openPop = id;
+  if (id === 'qsPop') closeList();
+  $(`#${id}`).classList.add('on');
+  const btn = ({ startPop: $('#start'), qsPop: $('#status'), calPop: $('#clock') })[id];
+  btn?.classList.add('on');
+  // The bar floats in the middle, so line each pop-up up with its own button (kept on screen).
+  if (btn && id !== 'startPop') {
+    const pop = $(`#${id}`), r = btn.getBoundingClientRect();
+    pop.style.right = 'auto';
+    pop.style.left = `${Math.max(12, Math.min(innerWidth - pop.offsetWidth - 12, r.right - pop.offsetWidth + 8))}px`;
+  }
+  island.send('dock:focus', true); // so clicking anywhere else closes it (the window loses focus)
+  if (id === 'startPop') { renderStart(); setTimeout(() => $('#q').focus(), 30); }
+  if (id === 'calPop') renderCal();
+  island.send('dock:hover', true);
+}
+function closePops() {
+  island.send('thumbs:hide');
+  $('#previews').classList.remove('live');
+  previewFor = null; previewSeq++;
+  document.querySelectorAll('.pop.on').forEach((p) => p.classList.remove('on'));
+  document.querySelectorAll('#start.on, .status.on, .clock.on').forEach((b) => b.classList.remove('on'));
+  if (openPop) island.send('dock:focus', false);
+  const had = openPop;
+  openPop = null;
+  $('#q').value = '';
+  listKind = null; listSeq++;
+  if (had) island.send('dock:hover', inside); // only when a pop-up really closed (no ping-pong with main)
+}
+// Clicking anywhere else closes a pop-up. Windows flickers focus while handing it over, so only
+// close if it's still gone a moment later.
+window.addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus() && openPop && openPop !== 'previews') closePops(); }, 150));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+$('#start').onclick = () => show('startPop');
+$('#status').onclick = () => show('qsPop');
+$('#clock').onclick = () => show('calPop');
+$('#desk').onclick = () => island.send('show-desktop');
+
+// ---------- Apps on the bar ----------
+const appIcon = (icon, name) => icon ? `<img src="${icon}" alt="">` : `<div class="letter">${esc((name || '?')[0].toUpperCase())}</div>`;
+const sameExe = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
+function groups() {
+  // Pinned first (in order), each with its open windows; then apps that are open but not pinned.
+  const used = new Set();
+  const out = pins.map((p) => {
+    const ws = wins.filter((w) => !used.has(w.hwnd) && (sameExe(w.exe, p.target) || (w.app || '').toLowerCase() === p.name.toLowerCase()));
+    ws.forEach((w) => used.add(w.hwnd));
+    return { key: p.lnk || p.id || p.name, name: p.name, icon: p.icon, pin: p, wins: ws };
+  });
+  // Settings > Taskbar can leave open-but-unpinned apps off the bar, all of them or one by one (right-click > Hide).
+  const hidden = new Set((settings.dockHidden || []).map((k) => String(k).toLowerCase()));
+  for (const w of wins) {
+    if (used.has(w.hwnd) || settings.dockRunning === false) continue;
+    const key = /ApplicationFrameHost/i.test(w.exe) ? w.app : w.exe;
+    if (hidden.has(String(key).toLowerCase())) continue;
+    let g = out.find((x) => !x.pin && x.key === key);
+    if (!g) out.push(g = { key, name: w.app || w.title, icon: w.icon, exe: w.exe, wins: [] });
+    g.wins.push(w);
+  }
+  return out;
+}
+const cells = new Map(); // group key -> its button, kept between updates so the pointer never "re-enters" a rebuilt icon
+let groupByKey = new Map();
+function renderApps() {
+  const gs = groups();
+  groupByKey = new Map(gs.map((g) => [g.key, g]));
+  const order = gs.map((g) => {
+    let b = cells.get(g.key);
+    if (!b) {
+      b = document.createElement('button');
+      b.className = 'cell';
+      b.innerHTML = '<div class="app"></div><div class="dots"></div>';
+      const cur = () => groupByKey.get(b.dataset.key);
+      b.onclick = () => { b.dataset.clicked = '1'; leaveGroup(); const g2 = cur(); if (g2) clickGroup(g2, b); };
+      b.oncontextmenu = (e) => { e.preventDefault(); leaveGroup(); const g2 = cur(); if (g2) menuFor(g2, b); };
+      b.onmouseenter = () => { const g2 = cur(); if (g2) enterGroup(g2, b); };
+      b.onmousemove = () => { const g2 = cur(); if (g2) armPreview(g2, b); };
+      b.onmouseleave = () => { delete b.dataset.clicked; leaveGroup(); };
+      b.dataset.key = g.key;
+      cells.set(g.key, b);
+    }
+    b.setAttribute('aria-label', g.name);
+    b.classList.toggle('active', g.wins.some((w) => w.hwnd === lastActive));
+    const iconHtml = appIcon(g.icon, g.name);
+    if (b.dataset.icon !== iconHtml) { b.firstElementChild.innerHTML = iconHtml; b.dataset.icon = iconHtml; }
+    const dots = '<i></i>'.repeat(Math.min(3, g.wins.length));
+    if (b.lastElementChild.innerHTML !== dots) b.lastElementChild.innerHTML = dots;
+    return b;
+  });
+  for (const [k, b] of cells) if (!groupByKey.has(k)) { b.remove(); cells.delete(k); }
+  const box = $('#apps');
+  order.forEach((b, i) => { if (box.children[i] !== b) box.insertBefore(b, box.children[i] ?? null); });
+  // An open preview follows its app: refreshed when its windows change, closed when they're all gone.
+  if (openPop === 'previews' && previewFor) {
+    const g = groupByKey.get(previewFor);
+    const now = g?.wins.map((w) => w.hwnd + w.title).join() ?? '';
+    if (!g || !g.wins.length) closePops();
+    else if (now !== previewSig) showPreviews(g, cells.get(g.key), true);
+  }
+  magnify();
+}
+function clickGroup(g, el) {
+  closePops();
+  if (!g.wins.length) return g.pin ? island.send('launch-pin', g.pin) : null;
+  if (g.wins.length === 1) {
+    const w = g.wins[0];
+    // A click on the app you're in tucks it away, like Windows' taskbar.
+    island.send('sys', { cmd: w.hwnd === lastActive && !w.min ? 'minimize' : 'activate', hwnd: w.hwnd });
+    if (w.hwnd === lastActive) lastActive = 0;
+    return;
+  }
+  showPreviews(g, el);
+}
+
+// Tooltip on hover; live previews only after the pointer actually rests on an open app.
+let hoverTimer, previewFor = null, previewSig = '';
+function enterGroup(g, el) {
+  const r = el.getBoundingClientRect();
+  const tip = $('#tip');
+  tip.textContent = g.name;
+  tip.style.left = `${r.left + r.width / 2}px`;
+  tip.classList.toggle('on', openPop !== 'previews');
+  // Already showing another app's previews? Slide straight over to this one.
+  if (openPop === 'previews' && previewFor !== g.key && g.wins.length) showPreviews(g, el);
+}
+function armPreview(g, el) {
+  if (el.dataset.clicked || !g.wins.length || settings.previews === false) return;
+  if (openPop && openPop !== 'previews') return;
+  if (openPop === 'previews' && previewFor === g.key) return;
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(() => { if (el.matches(':hover') && !el.dataset.clicked && groupByKey.get(g.key)?.wins.length) showPreviews(groupByKey.get(g.key), el); }, 450);
+}
+function leaveGroup() { $('#tip').classList.remove('on'); clearTimeout(hoverTimer); }
+
+let previewSeq = 0;
+async function showPreviews(g, el, refresh = false) {
+  if (!el || (openPop && openPop !== 'previews')) return;
+  const seq = ++previewSeq;
+  $('#tip').classList.remove('on');
+  island.send('thumbs:hide');
+  previewFor = g.key;
+  previewSig = g.wins.map((w) => w.hwnd + w.title).join();
+  const pv = $('#previews');
+  pv.innerHTML = g.wins.map((w) => `<button class="pv" data-h="${w.hwnd}"><div class="shot"><span class="ph">${appIcon(g.icon, g.name)}</span></div>
+    <div class="tt">${esc(w.title)}</div><span class="x" data-close="${w.hwnd}" title="Close window"><svg class="ico"><use href="#i-x"/></svg></span></button>`).join('');
+  pv.querySelectorAll('.pv').forEach((b) => (b.onclick = (e) => {
+    const close = e.target.closest('[data-close]');
+    island.send('sys', { cmd: close ? 'close' : 'activate', hwnd: Number(b.dataset.h) });
+    closePops();
+  }));
+  const r = el.getBoundingClientRect(), width = g.wins.length * 210 + 10;
+  pv.style.left = `${Math.max(8, Math.min(innerWidth - 8 - width, r.left + r.width / 2 - width / 2))}px`;
+  document.querySelectorAll('.pop.on:not(#previews)').forEach((p) => p.classList.remove('on'));
+  openPop = 'previews';
+  pv.classList.add('on');
+  island.send('dock:hover', true);
+  // Windows paints the live thumbnails on top of the page, so wait for the pop-up to finish growing.
+  await new Promise((ok) => setTimeout(ok, refresh ? 30 : 240));
+  if (seq !== previewSeq || openPop !== 'previews') return;
+  const boxes = [...pv.querySelectorAll('.pv')].map((b) => {
+    const s = b.querySelector('.shot').getBoundingClientRect();
+    return { hwnd: Number(b.dataset.h), x: s.left, y: s.top, w: s.width, h: s.height };
+  });
+  const drawn = await island.invoke('thumbs:show', boxes);
+  if (seq !== previewSeq || openPop !== 'previews') return island.send('thumbs:hide');
+  if (drawn) { pv.classList.add('live'); return; }
+  // Fallback (no DWM): still pictures, which only exist for windows that aren't minimized.
+  const shots = await island.invoke('win:thumbs', g.wins.map((w) => w.hwnd));
+  if (seq !== previewSeq) return;
+  pv.querySelectorAll('.pv').forEach((b) => { const src = shots[b.dataset.h]; if (src) b.querySelector('.shot').innerHTML = `<img src="${src}" alt="">`; });
+}
+$('#previews').addEventListener('mouseleave', () => setTimeout(() => { if (openPop === 'previews' && !$('#previews').matches(':hover') && !$('#apps').matches(':hover')) closePops(); }, 250));
+$('#bar').addEventListener('mouseleave', () => setTimeout(() => { if (openPop === 'previews' && !$('#previews').matches(':hover') && !$('#bar').matches(':hover')) closePops(); }, 300));
+
+// Right-click menu
+function menuFor(g, el) {
+  const m = $('#menu');
+  const isPinned = !!g.pin;
+  m.innerHTML = `<button data-a="open">Open ${esc(g.name)}</button>${isPinned ? '<button data-a="unpin">Unpin from taskbar</button>' : (g.exe ? '<button data-a="pin">Pin to taskbar</button>' : '')}${isPinned ? '' : '<button data-a="hide">Hide from taskbar</button>'}
+    ${g.wins.length ? `<hr><button data-a="close">Close ${g.wins.length > 1 ? 'all windows' : 'window'}</button>` : ''}`;
+  m.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'open') g.pin ? island.send('launch-pin', g.pin) : g.wins[0] && island.send('sys', { cmd: 'activate', hwnd: g.wins[0].hwnd });
+    if (a === 'unpin') island.send('pin:toggle', g.pin);
+    if (a === 'pin') island.send('pin:toggle', { name: g.name, target: g.exe });
+    if (a === 'hide') island.invoke('settings:set', { dockHidden: [...(settings.dockHidden || []), g.key] });
+    if (a === 'close') g.wins.forEach((w) => island.send('sys', { cmd: 'close', hwnd: w.hwnd }));
+    closePops();
+  }));
+  closePops();
+  const r = el.getBoundingClientRect();
+  m.style.left = `${r.left + r.width / 2 - 95}px`;
+  openPop = 'menu';
+  m.classList.add('on');
+  island.send('dock:focus', true);
+}
+
+// Dock magnification: icons swell as the pointer nears, like the Mac's Dock.
+let mx = null;
+$('#bar').addEventListener('mousemove', (e) => { mx = e.clientX; magnify(); });
+$('#bar').addEventListener('mouseleave', () => { mx = null; magnify(); });
+function magnify() {
+  const on = settings.magnify && mx != null;
+  document.querySelectorAll('#bar .cell .app').forEach((a) => {
+    if (!on) return (a.style.transform = '');
+    const r = a.getBoundingClientRect();
+    const d = Math.abs(mx - (r.left + r.width / 2));
+    const s = 1 + 0.38 * Math.max(0, 1 - d / 120) ** 2;
+    a.style.transform = `translateY(${-(s - 1) * 22}px) scale(${s})`;
+  });
+}
+
+// ---------- Start ----------
+let sel = 0;
+function renderStart() {
+  const q = $('#q').value.trim().toLowerCase();
+  const body = $('#startBody');
+  const tile = (a, i) => `<button class="tile${i === sel && q ? ' sel' : ''}" data-i="${i}" title="${esc(a.name)}">${appIcon(a.icon, a.name)}<span>${esc(a.name)}</span></button>`;
+  let list;
+  if (q) {
+    list = apps.filter((a) => a.name.toLowerCase().includes(q))
+      .sort((a, b) => a.name.toLowerCase().indexOf(q) - b.name.toLowerCase().indexOf(q) || a.name.length - b.name.length);
+    body.innerHTML = list.length ? `<div class="section"><h3>Results</h3></div><div class="grid">${list.map(tile).join('')}</div>` : '<div class="empty">No apps match that.</div>';
+  } else {
+    const pinnedApps = pins.map((p) => ({ name: p.name, icon: p.icon, pin: p }));
+    list = [...pinnedApps, ...apps];
+    body.innerHTML = `<div class="section"><h3>Pinned</h3></div><div class="grid">${pinnedApps.map((a, i) => tile(a, i)).join('')}</div>
+      <div class="section"><h3>All apps</h3></div><div class="grid">${apps.map((a, i) => tile(a, i + pinnedApps.length)).join('')}</div>`;
+  }
+  body.querySelectorAll('.tile').forEach((t) => {
+    const a = list[+t.dataset.i];
+    t.onclick = () => { a.pin ? island.send('launch-pin', a.pin) : island.send('launch', a.id); closePops(); };
+    t.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (a.pin) island.send('pin:toggle', a.pin);
+      else island.send('pin:toggle', { name: a.name, id: a.id });
+    };
+  });
+  startList = list;
+}
+let startList = [];
+$('#q').addEventListener('input', () => { sel = 0; renderStart(); });
+$('#q').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && startList[sel]) { const a = startList[sel]; a.pin ? island.send('launch-pin', a.pin) : island.send('launch', a.id); closePops(); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { sel = Math.min(startList.length - 1, sel + (e.key === 'ArrowDown' ? 6 : 1)); renderStart(); e.preventDefault(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { sel = Math.max(0, sel - (e.key === 'ArrowUp' ? 6 : 1)); renderStart(); e.preventDefault(); }
+});
+document.querySelectorAll('[data-power]').forEach((b) => {
+  const icon = b.innerHTML;
+  b.onclick = () => {
+    // Sign out, restart and shut down ask for a second click.
+    if (b.dataset.confirm && !b.classList.contains('confirm')) {
+      document.querySelectorAll('.pbtn.confirm').forEach((x) => { x.classList.remove('confirm'); });
+      b.classList.add('confirm'); b.textContent = b.dataset.confirm;
+      setTimeout(() => { b.classList.remove('confirm'); b.innerHTML = icon; }, 3000);
+      return;
+    }
+    island.send('power', b.dataset.power);
+    closePops();
+  };
+});
+function greet() { const h = new Date().getHours(); $('#hello').textContent = h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+
+// ---------- Quick settings ----------
+const setRange = (el, v) => { el.value = v; el.style.setProperty('--p', `${v}%`); };
+let draggingVol = false, draggingBright = false;
+$('#vol').addEventListener('input', (e) => { draggingVol = true; const v = +e.target.value; setRange(e.target, v); $('#volP').textContent = v; island.send('sys', { cmd: 'volume', value: v }); });
+$('#vol').addEventListener('change', () => { draggingVol = false; });
+$('#bright').addEventListener('input', (e) => { draggingBright = true; const v = +e.target.value; setRange(e.target, v); $('#brightP').textContent = v; island.send('sys', { cmd: 'brightness', value: v }); });
+$('#bright').addEventListener('change', () => { draggingBright = false; });
+$('#muteBtn').onclick = () => island.send('sys', { cmd: 'mute', value: !stats?.muted });
+// Wi-Fi and Bluetooth flip on screen straight away; Windows takes a second to catch up, so older stats don't flip them back.
+const radioHold = {};
+function setRadio(stat, kind, value) {
+  island.send('sys', { cmd: 'radio', kind, value });
+  radioHold[stat] = [value, Date.now() + 4000];
+  if (stats) { stats[stat] = value; renderStats(); }
+}
+$('#qtWifi .tog').onclick = () => setRadio('wifi', 'WiFi', !stats?.wifi);
+$('#qtBt .tog').onclick = () => setRadio('bluetooth', 'Bluetooth', !stats?.bluetooth);
+$('#qtMic').onclick = () => island.send('sys', { cmd: 'micMute', value: !stats?.micMuted });
+// Power mode (Efficiency / Balanced / Performance): the tile flips straight away.
+const PM = { efficiency: ['Efficiency', '#i-leaf'], balanced: ['Balanced', '#i-gauge'], performance: ['Performance', '#i-power'] };
+const PM_NEXT = { efficiency: 'balanced', balanced: 'performance', performance: 'efficiency' };
+function drawPower(mode) {
+  const t = $('#qtPower'); t.hidden = !mode; if (!mode) return;
+  t.className = `qt pm-${mode}`;
+  $('#qtPowerL').textContent = PM[mode][0];
+  $('#qtPowerI').setAttribute('href', PM[mode][1]);
+}
+$('#qtPower').onclick = () => {
+  const next = PM_NEXT[radioHold.powerMode?.[0] ?? stats?.powerMode ?? 'balanced'];
+  island.send('sys', { cmd: 'powermode', mode: next });
+  radioHold.powerMode = [next, Date.now() + 4000];
+  drawPower(next);
+};
+$('#winSettings').onclick = () => { island.send('open-uri', 'ms-settings:'); closePops(); };
+$('#jonnySettings').onclick = () => { island.send('open-settings'); closePops(); };
+
+// ---------- Lists inside quick settings: Wi-Fi networks, Bluetooth devices, sound outputs ----------
+// Tap the › on a tile to see what's around, then tap one to connect, like the Mac's Control Center.
+const LISTS = {
+  wifi: { title: 'Wi-Fi', cmd: 'wifi.list', radio: 'WiFi', stat: 'wifi', more: 'Wi-Fi settings', uri: 'ms-settings:network-wifi' },
+  bt: { title: 'Bluetooth', cmd: 'bt.list', radio: 'Bluetooth', stat: 'bluetooth', more: 'Bluetooth settings', uri: 'ms-settings:bluetooth' },
+  audio: { title: 'Sound output', cmd: 'audio.list', more: 'Sound settings', uri: 'ms-settings:sound' },
+};
+let listKind = null, listData = null, listSeq = 0, joining = null, busyKey = null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const listMsg = (t) => { $('#qlMsg').hidden = !t; $('#qlMsg').textContent = t || ''; };
+
+function openList(kind) {
+  const L = LISTS[kind];
+  listKind = kind; listData = null; joining = null; busyKey = null; listMsg('');
+  $('#qlTitle').textContent = L.title; $('#qlMoreL').textContent = L.more;
+  $('#qsMain').hidden = true; $('#qsList').hidden = false;
+  renderListSwitch(); renderList(); loadList();
+}
+function closeList() { listKind = null; listSeq++; $('#qsList').hidden = true; $('#qsMain').hidden = false; }
+async function loadList() {
+  const kind = listKind, seq = ++listSeq;
+  if (!kind) return;
+  const r = await island.invoke('dev', { cmd: LISTS[kind].cmd });
+  if (seq === listSeq && kind === listKind) { listData = r; renderList(); }
+  return r;
+}
+function renderListSwitch() {
+  const L = LISTS[listKind], sw = $('#qlSwitch');
+  sw.hidden = !L?.radio || stats?.[L.stat] == null;
+  if (L?.radio) { sw.classList.toggle('on', !!stats?.[L.stat]); sw.setAttribute('aria-checked', String(!!stats?.[L.stat])); sw.setAttribute('aria-label', `${L.title} on or off`); }
+}
+const bars = (n) => `<span class="bars">${[4, 6, 9, 12].map((h, i) => `<i class="${i < n ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span>`;
+const ico = (id) => `<svg class="ico"><use href="#${id}"/></svg>`;
+
+function listRows() {
+  const r = listData;
+  if (listKind === 'wifi') return [...r.networks].sort((a, b) => b.current - a.current).map((n) => ({ key: n.ssid, name: n.ssid, icon: 'i-wifi', on: n.current,
+    sub: n.current ? 'Connected' : n.known ? 'Saved' : n.enterprise ? 'Opens Windows to sign in' : '', right: (n.secure ? ico('i-lock') : '') + bars(n.bars) }));
+  if (listKind === 'bt') return r.devices.map((d) => ({ key: d.address, name: d.name, icon: d.audio ? 'i-headphones' : 'i-bt', on: d.connected,
+    sub: d.connected ? 'Connected' : d.audio ? 'Tap to connect' : 'Opens Windows to connect' }));
+  return r.outputs.map((o) => { const m = /^(.*?) \((.*)\)$/.exec(o.name) || [0, o.name, ''];
+    return { key: o.id, name: m[1], sub: m[2], icon: o.form === 9 ? 'i-display' : o.form === 3 || o.form === 4 ? 'i-headphones' : 'i-vol', on: o.current, right: o.current ? ico('i-check') : '' }; });
+}
+function renderList() {
+  const box = $('#qlItems'), L = LISTS[listKind];
+  if (!L) return;
+  if (L.radio && stats?.[L.stat] === false) { box.innerHTML = `<div class="ql-note">${L.title} is off</div>`; return; }
+  if (!listData) { box.innerHTML = '<div class="ql-note"><span class="spin" style="display:inline-block"></span></div>'; return; }
+  if (!listData.ok) { box.innerHTML = `<div class="ql-note">${esc(listData.error || 'Couldn’t get the list')}</div>`; return; }
+  if (listKind === 'wifi' && !listData.adapter) { box.innerHTML = '<div class="ql-note">This PC has no Wi-Fi</div>'; return; }
+  const rows = listRows();
+  if (!rows.length) { box.innerHTML = `<div class="ql-note">${listKind === 'bt' ? 'No paired devices yet' : 'Nothing found'}</div>`; return; }
+  const had = box.querySelector('.join input')?.value || '';
+  box.innerHTML = rows.map((x) => `<button class="qrow${x.on ? ' on' : ''}" data-key="${esc(x.key)}"><span class="qi">${ico(x.icon)}</span><span class="qn"><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><span class="qr">${x.key === busyKey ? '<span class="spin"></span>' : x.right || ''}</span></button>`
+    + (x.key === joining ? `<form class="join"><input type="password" placeholder="Password" aria-label="Password for ${esc(x.name)}" autocomplete="off"><button>Join</button></form>` : '')).join('');
+  const inp = box.querySelector('.join input');
+  if (inp) { inp.value = had; inp.focus(); }
+}
+const WIFI_ERR = { InvalidCredential: 'Wrong password', NetworkNotAvailable: 'That network is out of range', Timeout: 'It took too long. Try again.', UnsupportedAuthenticationProtocol: 'Windows needs to connect to this one' };
+
+async function act(req, key, isDone) {
+  busyKey = key; listMsg(''); renderList();
+  const r = await island.invoke('dev', req);
+  const kind = listKind;
+  let ok = r.ok;
+  // Bluetooth and Wi-Fi take a few seconds to settle, so look again until it shows up.
+  for (const ms of [600, 1500, 2500, 3500]) {
+    if (listKind !== kind) return;
+    const l = await loadList();
+    if (!r.ok || !isDone || (l?.ok && isDone(l))) { ok = r.ok && (!isDone || (l?.ok && isDone(l))); break; }
+    await sleep(ms);
+  }
+  if (listKind !== kind) return;
+  busyKey = null; renderList();
+  if (!ok) listMsg(req.cmd === 'wifi.connect' ? WIFI_ERR[r.status] || r.error || 'Couldn’t connect'
+    : req.cmd === 'bt.connect' ? 'Couldn’t reach it. Is it on and nearby?' : r.error || 'That didn’t work');
+}
+
+$('#qsPop').addEventListener('click', (e) => { const b = e.target.closest('[data-list]'); if (b) openList(b.dataset.list); });
+$('#qlBack').onclick = closeList;
+$('#qlMore').onclick = () => { island.send('open-uri', LISTS[listKind].uri); closePops(); };
+$('#qlSwitch').onclick = async () => {
+  const L = LISTS[listKind]; if (!L?.radio) return;
+  setRadio(L.stat, L.radio, !stats?.[L.stat]);
+  listData = null; await sleep(2500); if (LISTS[listKind] === L) loadList();
+};
+$('#qlItems').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const pw = e.target.querySelector('input').value; if (!pw) return;
+  const ssid = joining; joining = null;
+  act({ cmd: 'wifi.connect', ssid, password: pw }, ssid, (l) => l.current === ssid);
+});
+$('#qlItems').addEventListener('click', (e) => {
+  const row = e.target.closest('.qrow'); if (!row || busyKey) return;
+  const key = row.dataset.key;
+  if (listKind === 'wifi') {
+    const n = listData.networks.find((x) => x.ssid === key);
+    if (!n || n.current) return;
+    if (n.enterprise) { island.send('open-uri', LISTS.wifi.uri); closePops(); return; }
+    if (n.secure && !n.known) { joining = joining === key ? null : key; renderList(); return; }
+    act({ cmd: 'wifi.connect', ssid: key }, key, (l) => l.current === key);
+  } else if (listKind === 'bt') {
+    const d = listData.devices.find((x) => x.address === key);
+    if (!d) return;
+    if (!d.audio) { island.send('open-uri', LISTS.bt.uri); closePops(); return; }
+    const want = !d.connected;
+    act({ cmd: want ? 'bt.connect' : 'bt.disconnect', address: key }, key, (l) => l.devices.find((x) => x.address === key)?.connected === want);
+  } else {
+    const o = listData.outputs.find((x) => x.id === key);
+    if (o && !o.current) act({ cmd: 'audio.set', device: key }, key, (l) => l.outputs.find((x) => x.id === key)?.current);
+  }
+});
+
+function renderStats() {
+  if (!stats) return;
+  const volIcon = stats.muted || stats.volume === 0 ? '#i-vol-mute' : stats.volume < 40 ? '#i-vol-low' : '#i-vol';
+  $('#stVol').setAttribute('href', volIcon); $('#volI').setAttribute('href', volIcon);
+  $('#stWifi').setAttribute('href', stats.wifi === false ? '#i-wifi-off' : '#i-wifi');
+  $('#stMic').hidden = !stats.micMuted;
+  $('#stMic').classList.toggle('off', !!stats.micMuted);
+  if (!draggingVol && stats.volume >= 0) { setRange($('#vol'), stats.volume); $('#volP').textContent = stats.volume; }
+  $('#qtWifi').classList.toggle('on', !!stats.wifi); $('#qtWifi').hidden = stats.wifi == null;
+  $('#qtBt').classList.toggle('on', !!stats.bluetooth); $('#qtBt').hidden = stats.bluetooth == null;
+  $('#qtMic').classList.toggle('on', !!stats.micMuted);
+  if (listKind) { renderListSwitch(); if (LISTS[listKind].radio && stats[LISTS[listKind].stat] === false && listData) { listData = null; renderList(); } }
+  $('#qtMicI').setAttribute('href', stats.micMuted ? '#i-mic-off' : '#i-mic');
+  $('#qtMicL').textContent = stats.micMuted ? 'Mic muted' : 'Mic on';
+  $('#brightRow').hidden = stats.brightness == null;
+  if (!draggingBright && stats.brightness != null) { setRange($('#bright'), stats.brightness); $('#brightP').textContent = stats.brightness; }
+  drawPower(stats.powerMode);
+  const b = stats.battery;
+  $('#stBat').hidden = !b;
+  if (b) $('#stBat').innerHTML = `<svg width="22" height="12" viewBox="0 0 22 12"><rect x=".75" y=".75" width="18.5" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".6"/><rect x="2.5" y="2.5" width="${Math.max(1, 15 * b.pct / 100)}" height="7" rx="1.5" fill="${b.pct <= 20 && !b.charging ? '#ff453a' : b.charging ? '#30d158' : '#fff'}"/><rect x="20.3" y="4" width="1.4" height="4" rx=".7" fill="currentColor" opacity=".6"/></svg>${settings.batteryPct === false ? '' : `${b.pct}%`}`;
+}
+
+// ---------- Clock + calendar + reminders ----------
+function tick() {
+  const d = new Date();
+  $('#time').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('#date').textContent = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+let calMonth = new Date();
+function renderCal() {
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), today = new Date();
+  $('#calTitle').textContent = calMonth.toLocaleDateString([], { month: 'long', year: 'numeric' });
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate();
+  const cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<div class="wd">${d}</div>`);
+  for (let i = first - 1; i >= 0; i--) cells.push(`<div class="day out">${prevDays - i}</div>`);
+  for (let d = 1; d <= days; d++) cells.push(`<div class="day${y === today.getFullYear() && m === today.getMonth() && d === today.getDate() ? ' today' : ''}">${d}</div>`);
+  while (cells.length < 49) cells.push(`<div class="day out">${cells.length - first - days - 6}</div>`);
+  $('#cal').innerHTML = cells.join('');
+  renderReminders();
+}
+$('#calPrev').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCal(); };
+$('#calNext').onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCal(); };
+let reminders = [];
+function renderReminders() {
+  const fmt = (t) => { const d = new Date(t), same = d.toDateString() === new Date().toDateString();
+    return (same ? '' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  $('#rems').innerHTML = reminders.length ? reminders.map((r) => `<div class="rem"><button data-done="${r.id}" aria-label="Done"></button><div class="grow"><div>${esc(r.text)}</div><div class="when">${fmt(r.at)}</div></div></div>`).join('')
+    : '<div class="when" style="color:#8e8e93;padding:2px 2px 4px">Nothing coming up.</div>';
+  $('#rems').querySelectorAll('[data-done]').forEach((b) => (b.onclick = () => island.send('reminder:done', b.dataset.done)));
+}
+$('#remText').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  const w = $('#remWhen').value;
+  let at;
+  if (w === 'tomorrow') { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); at = d.getTime(); }
+  else at = Date.now() + +w * 60_000;
+  await island.invoke('reminder:add', { text: e.target.value.trim(), at });
+  e.target.value = '';
+});
+
+// ---------- Now playing ----------
+function renderNp() {
+  const has = !!np?.title;
+  $('#np').hidden = $('#npSep').hidden = !has;
+  if (!has) return;
+  $('#npT').textContent = np.title;
+  $('#npA').textContent = (np.artist || '').split(' — ')[0];
+  if (np.art && np.art !== npArtSeen) { npArtSeen = np.art; $('#npArt').style.backgroundImage = `url(${np.art})`; songColour(np.art).then((c) => { if (c && npArtSeen === np.art) { npSong = c.song; drawNpViz(); } }); }
+  $('#npPPi').setAttribute('href', np.playing ? '#i-pause' : '#i-play');
+  $('#np').classList.toggle('playing', !!np.playing);
+}
+// The same music animation as the island, in the song's colour (Settings > Look > Music).
+let npArtSeen = null, npSong = null;
+function drawNpViz() {
+  const box = $('#npViz'), want = settings.vizStyle || 'bars';
+  if (box.dataset.style !== want) { box.innerHTML = vizHTML(want); box.dataset.style = want; box.firstElementChild?.classList.add('tap'); }
+  applyVizColour(box, settings, npSong);
+}
+// Flips on screen straight away; for a moment the tap wins over older updates.
+let ppWant = null, ppUntil = 0;
+$('#npPP').onclick = () => { island.send('media', 'toggle'); if (!np) return; ppWant = !np.playing; ppUntil = Date.now() + 2500; np = { ...np, playing: ppWant }; renderNp(); };
+
+// ---------- From the app ----------
+function applySettings(s) {
+  settings = s;
+  applyTheme(s);
+  drawNpViz();
+  document.body.classList.toggle('edge', s.dockStyle === 'edge');
+  const logo = logoHTML(s);
+  const app = $('#start .app'); if (app.dataset.logo !== logo) { app.innerHTML = logo; app.dataset.logo = logo; }
+  renderApps();
+}
+island.on('settings', applySettings);
+island.on('pins', (p) => { pins = p; renderApps(); });
+island.on('windows', (list) => {
+  wins = list;
+  const act = list.find((w) => w.active);
+  if (act) lastActive = act.hwnd; // the dock itself taking focus doesn't count
+  renderApps();
+});
+island.on('lvl', vizFeed);
+$('#npViz').addEventListener('click', (e) => { e.stopPropagation(); $('#npPP').click(); });
+island.on('stats', (s) => {
+  for (const [k, [v, until]] of Object.entries(radioHold)) { if (Date.now() < until && s[k] !== v) s[k] = v; else delete radioHold[k]; }
+  stats = s; renderStats();
+});
+island.on('nowplaying', (n) => { if (Date.now() < ppUntil && n.title === np?.title) { if (n.playing === ppWant) ppUntil = 0; else return; } const keepArt = np?.art && n.title === np.title; np = n; if (!n.art && keepArt) n.art = keepArt; renderNp(); });
+island.on('reminders', (r) => { reminders = r.filter((x) => !x.due); renderReminders(); });
+island.on('open-start', () => show('startPop')); // the Windows key (toggles, like Windows)
+island.on('dock-hidden', (h) => { document.body.classList.toggle('hidden', h); if (h && openPop) closePops(); });
+
+island.invoke('settings:get').then(applySettings);
+island.invoke('pins:list').then((p) => { pins = p; renderApps(); });
+island.invoke('apps:list').then((a) => { apps = a; });
+island.invoke('reminders:list').then((r) => { reminders = r.filter((x) => !x.due); });
+island.invoke('state:get').then((s) => { stats = s.stats; renderStats(); });
+setInterval(tick, 1000); tick(); greet(); setInterval(greet, 60_000);
+</script>
+</body>
+</html>
